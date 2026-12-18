@@ -56,6 +56,16 @@ class ChatContextTest {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"action_card", "action_sent", "action_refused", "action_question", "action_declined",
+            "action_expired", "action_unavailable", "action_not_offered"})
+    void anActionExchangeIsNeverSentToClaudeFromMemory(String intent) {
+        // Phase 6: the card's balance, the dates and the manager's name are HR data, read again when needed.
+        Turn turn = new Turn(1, "I need 21 December off", "Balance 12 \u2192 11. Jordan Lee", intent);
+        assertThat(ChatContext.mayBeSent(turn)).isFalse();
+        assertThat(ChatContext.build(chat(turn), "and?", FIXED, 4000).text()).isEqualTo("and?");
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"policy", "my_leave_balance", "my_leave_requests", "my_profile", "plan_leave",
             "my_attendance", "never_seen_before"})
     void anOldAnswerWithHrOrPolicyDataIsReplacedByAMarkerOrNotSent(String intent) {

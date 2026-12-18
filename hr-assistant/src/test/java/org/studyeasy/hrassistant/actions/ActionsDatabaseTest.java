@@ -21,7 +21,6 @@ import org.springframework.ai.chat.model.ChatResponse;
 import org.springframework.ai.chat.prompt.Prompt;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.test.context.TestPropertySource;
 import org.studyeasy.hrassistant.actions.ActionService.Reply;
 import org.studyeasy.hrassistant.auth.CurrentUser;
 import org.studyeasy.hrassistant.claude.ProposalMaker;
@@ -40,7 +39,6 @@ import tools.jackson.databind.JsonNode;
  * under real concurrency. A "restart" is a second ActionService with nothing in memory, on the same database. The same
  * rules on H2 and in-memory checkpoints are in ActionsTest.
  */
-@TestPropertySource(properties = "assistant.actions.checkpoints=postgres")
 class ActionsDatabaseTest extends PgClaudeApiTest {
 
     static final String REQUEST = "I need 21 and 22 December off";
@@ -189,6 +187,26 @@ class ActionsDatabaseTest extends PgClaudeApiTest {
         // ... until the first is finished: then a new card for that request is allowed again.
         store.change(first.threadId(), Map.of("status", "failed"), clock.instant());
         assertThat(store.add(ActionStore.newRow("decide", 24, 101), clock.instant())).isTrue();
+    }
+
+    @Test
+    void twoTabsOpeningTheManagersPanelAtOnceMakeOneLiveCardAndNoError() throws Exception {
+        confirmed();
+        ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            List<Future<List<Map<String, Object>>>> tabs = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                tabs.add(pool.submit(() -> restarted().cards(JORDAN))); // two processes, as it were
+            }
+            for (var tab : tabs) {
+                assertThat(tab.get().size()).isLessThanOrEqualTo(1); // a card, or none yet: never an error
+            }
+        } finally {
+            pool.shutdown();
+        }
+        assertThat(jdbc.queryForObject("select count(*) from action_request where kind = 'decide' "
+                + "and status in ('open', 'confirmed', 'sending')", Integer.class)).isEqualTo(1);
+        assertThat(cards(People.JORDAN)).hasSize(1); // and the next time the panel opens, there it is
     }
 
     // ---- 5. restart --------------------------------------------------------------------------------

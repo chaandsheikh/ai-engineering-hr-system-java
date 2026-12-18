@@ -121,13 +121,17 @@ V4 runs on H2 as well, so the fast tests can run the whole flow; the JSON is tex
    request; for a manager, the request is still waiting with the same details (compared by hash).
 5. Every request carries its request key in the description. If Horilla's answer is lost, the next click finds the
    request by its key (`found_after_retry`) instead of writing another; for a decision it looks at the request's status.
-6. A typed or spoken yes counts only while exactly one card it can answer is open. Anything longer than an answer is not
+6. If the yes won the claim but the process stopped before the graph saved it (the flow still waits before `confirm`),
+   the next click on that card, by the same person, is that yes (`ActionsTest`, "won the claim but never reached the
+   graph"). Nothing was sent before it.
+7. A typed or spoken yes counts only while exactly one card it can answer is open. Anything longer than an answer is not
    a yes, and a bare "ok" is not either.
 
 ## 6. Results, measured in Java
 
-**Tests** (18 Dec 2026): see the counts in the commit and in section 8; the scenarios of prompt 6.1 are
-`ActionsTest` (H2, in-memory checkpoints), `ActionsDatabaseTest` (PostgreSQL: the real saver, the trigger, the index, a
+**Tests** (18 Dec 2026): `./mvnw verify` 578 tests (439 before Phase 6), `./mvnw verify -Ppgvector` 53 (11 of them
+the actions), the evaluator's `uv run pytest` 144. The scenarios of prompt 6.1 are `ActionsTest` (41, H2, in-memory
+checkpoints), `NoClaudeTest` (3: nothing is offered without a key), `ActionsDatabaseTest` (11, PostgreSQL: the real saver, the trigger, the index, a
 second service as "the assistant restarted", checkpoints moved five days back), `RealProposalTest` (the real Spring AI
 client and SDK against a fake Anthropic server: a real `tool_use` answer becomes a card and nothing is written) and
 `ActionRulesTest` (80 cases, including that no question of any earlier test corpus or evaluator card is taken for an
@@ -196,6 +200,7 @@ request for 21 December", and a sentence with no date. Write the results here, n
 | The call to Claude | the Anthropic client with the two tools | Spring AI's `ChatModel` straight, not the `ChatClient` (its tool loop would run a tool); the same two tools |
 | JSON columns | `jsonb` | text (so H2 runs the same migration) |
 | Writes | httpx never retries | a separate client with the retries switched off |
+| A read whose kept-alive connection Horilla dropped | one more try, written by hand | the same, from Apache's default retry (the read client); `theReadClientWouldHaveSentALostPutTwice` shows what that default does to a write |
 | Hash | over Python's JSON | over sorted JSON with normalised numbers; a different string, the same rule |
 | An action outcome of `unavailable` | row stays open | row is marked failed |
 | Ported with it | | flagged policy text never reaches Claude; the chat notes may build on the topic |

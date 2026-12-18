@@ -231,20 +231,37 @@ public class ActionService {
                 store.audit(row, "refused_used", null, null, Fields.none().answer(answer).cardId(cardId), now);
                 return refused(user, "That card was already used.", now);
             }
-            Map<String, Object> yes = new LinkedHashMap<>();
-            yes.put("answer", answer);
-            yes.put("answer_card_id", cardId.toString());
-            yes.put("answer_hash", digest);
-            yes.put("answer_by", user.employeeId());
-            return resume(row, yes, ctx, now);
+            return resume(row, yesFrom(user, cardId, digest, answer), ctx, now);
         }
         if (("confirmed".equals(row.status()) || "sending".equals(row.status())) && same && !answer.equals("no")) {
             // An earlier try did not finish (Horilla's answer was lost, or the process stopped): run the step
-            // again. It looks for its own request key before it writes.
+            // again. It looks for its own request key before it writes. If the yes was claimed but never reached
+            // the graph (it still waits before "confirm"), this click is that yes: the same person, the same card.
+            if (pausedBeforeConfirm(threadId)) {
+                return resume(row, yesFrom(user, cardId, digest, answer), ctx, now);
+            }
             return run(threadId, GraphInput.resume(), ctx, true, now);
         }
         store.audit(row, "refused_used", null, null, Fields.none().answer(answer).cardId(cardId), now);
         return refused(user, "That card was already used, so nothing more was sent.", now);
+    }
+
+    private static Map<String, Object> yesFrom(CurrentUser user, UUID cardId, String digest, String answer) {
+        Map<String, Object> yes = new LinkedHashMap<>();
+        yes.put("answer", answer);
+        yes.put("answer_card_id", cardId.toString());
+        yes.put("answer_hash", digest);
+        yes.put("answer_by", user.employeeId());
+        return yes;
+    }
+
+    private boolean pausedBeforeConfirm(UUID thread) {
+        try {
+            return ActionGraph.CONFIRM.equals(graph().getState(RunnableConfig.builder().threadId(thread.toString()).build())
+                    .nextNodeId());
+        } catch (RuntimeException e) {
+            return false;
+        }
     }
 
     // ---- the cards a person has open --------------------------------------------------------------
@@ -336,7 +353,14 @@ public class ActionService {
     /** Ends a thread that nobody will answer: superseded by a new request, or the request is gone in Horilla. */
     private void finish(CurrentUser user, ActionRow row, String why, Instant now) {
         if (row.card() == null) { // it never got as far as a card: there is nothing paused to resume
-            store.change(row.threadId(), List.of("open"), Map.of("status", "failed"), now);
+            // Only if nobody is building it right now (another tab opening the panel holds its lease).
+            if (store.lease(row.threadId(), now, settings.leaseSeconds())) {
+                try {
+                    store.change(row.threadId(), List.of("open"), Map.of("status", "failed"), now);
+                } finally {
+                    store.giveBack(row.threadId());
+                }
+            }
             return;
         }
         try {

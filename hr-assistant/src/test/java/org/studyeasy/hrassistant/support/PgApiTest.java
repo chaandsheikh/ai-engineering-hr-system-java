@@ -16,6 +16,9 @@ import org.testcontainers.utility.MountableFile;
  */
 @Tag("pgvector")
 @org.springframework.context.annotation.Import(PgApiTest.TestClock.class)
+// The pauses of an action are saved in PostgreSQL here (the H2 tests keep them in memory). One setting for every test on
+// this database, so that they share their Spring contexts: the role has 10 connections and each context keeps 5.
+@org.springframework.test.context.TestPropertySource(properties = "assistant.actions.checkpoints=postgres")
 public abstract class PgApiTest extends ApiTest {
 
     static final String IMAGE = "pgvector/pgvector:0.8.7-pg16-trixie";
