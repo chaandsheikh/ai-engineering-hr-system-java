@@ -16,7 +16,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends curl tesseract-
     && mkdir -p /models /policy-files && chown assistant:assistant /models /policy-files
 WORKDIR /app
 COPY --from=build /build/target/hr-assistant-*.jar app.jar
-COPY db/enable_pgvector.sql /app/db/enable_pgvector.sql
 USER assistant
 EXPOSE 8100
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
