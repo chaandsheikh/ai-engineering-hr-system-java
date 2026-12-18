@@ -64,6 +64,12 @@ assistant:
     # Reading a file runs in its own JVM with this heap and this time limit.
     parse-heap-mb: ${POLICY_PARSE_HEAP_MB:384}
     parse-timeout-seconds: ${POLICY_PARSE_TIMEOUT_SECONDS:600}
+  # Actions with approvals (docs/ACTIONS.md): how long a confirm card is valid, how long one run of an action holds
+  # its lease, and where the pauses are saved (postgres; "memory" only in the unit tests).
+  actions:
+    card-minutes: ${ACTION_CARD_MINUTES:10}
+    lease-seconds: ${ACTION_LEASE_SECONDS:120}
+    checkpoints: ${ACTION_CHECKPOINTS:postgres}
   voice:
     enabled: ${VOICE_ENABLED:true}
     speech-url: ${SPEECH_URL:http://speech:8200}

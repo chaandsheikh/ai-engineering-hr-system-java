@@ -91,7 +91,9 @@ class ClaudeToolsTest extends ClaudeApiTest {
     void anUnknownOrWriteToolIsNeverRunAndTheRulesAnswerInstead() throws Exception {
         claude.play(toolCall("submit_leave_request", "{\"url\":\"http://web:8000/api/v1/leave/request/\",\"days\":2}"),
                 text("done"));
-        JsonNode body = askBody("Submit a leave request for two days next week");
+        // Not an action, so it reaches Claude's read-only loop. "Submit a leave request..." is an action since Phase 6 and
+        // never reaches this loop (ActionsTest).
+        JsonNode body = askBody("Please approve my leave request for two days next week");
         assertThat(body.path("route").asString()).isEqualTo("rules_fallback");
         assertThat(body.path("reply").asString()).isEqualTo(Replies.READ_ONLY);
         assertThat(body.path("tools_used")).isEmpty();

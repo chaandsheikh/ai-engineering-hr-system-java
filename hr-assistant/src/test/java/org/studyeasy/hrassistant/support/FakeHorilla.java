@@ -27,6 +27,20 @@ public class FakeHorilla {
     private final List<Seen> seen = new CopyOnWriteArrayList<>();
     private final Map<String, List<Reply>> queues = new ConcurrentHashMap<>();
     private final Map<String, Integer> asked = new ConcurrentHashMap<>();
+    private volatile Responder responder;
+
+    /** A fake with a memory of its own (Phase 6: the leave API that changes). It answers first; null means "not mine". */
+    public interface Responder {
+        Reply respond(String method, String path, String authorization, String body);
+    }
+
+    /** What a Responder returns to drop the connection without an answer: the write may have happened, the reply is lost. */
+    public static final Reply LOST = new Reply(0, "", 0, "application/json");
+
+    public FakeHorilla respondWith(Responder responder) {
+        this.responder = responder;
+        return this;
+    }
 
     public FakeHorilla() {
         try {
@@ -48,6 +62,7 @@ public class FakeHorilla {
     }
 
     public void reset() {
+        responder = null;
         routes.clear();
         personal.clear();
         queues.clear();
@@ -116,8 +131,18 @@ public class FakeHorilla {
             int n = asked.merge(path, 1, Integer::sum) - 1;
             reply = turns.get(Math.min(n, turns.size() - 1));
         }
+        Responder mine = responder;
+        Reply answer = mine == null ? null : mine.respond(ex.getRequestMethod(), path,
+                ex.getRequestHeaders().getFirst("Authorization"), new String(body, StandardCharsets.UTF_8));
+        if (answer != null) {
+            reply = answer;
+        }
         if (reply == null) {
             reply = new Reply(404, "{\"error\":\"nothing here\"}", 0, "application/json");
+        }
+        if (reply.status() == 0) {
+            ex.close(); // no answer at all
+            return;
         }
         if (reply.delayMs() > 0) {
             try {

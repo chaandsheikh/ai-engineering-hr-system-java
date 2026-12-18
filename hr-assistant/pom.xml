@@ -23,6 +23,8 @@
         <djl.version>0.36.0</djl.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <poi.version>6.0.1</poi.version>
+        <!-- Phase 6: the action flow (two pauses, resume after a restart). 1.9.14 is the latest release; 2.x is still beta. -->
+        <langgraph4j.version>1.9.14</langgraph4j.version>
         <!-- Tests that need Docker (pgvector) and the real models: ./mvnw verify -Ppgvector -->
         <test.groups></test.groups>
         <test.excluded>pgvector</test.excluded>
@@ -97,6 +99,17 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>${poi.version}</version>
+        </dependency>
+        <!-- Phase 6: LangGraph4j runs the action flow; its PostgreSQL saver keeps the checkpoints in our own database. -->
+        <dependency>
+            <groupId>org.bsc.langgraph4j</groupId>
+            <artifactId>langgraph4j-core</artifactId>
+            <version>${langgraph4j.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.bsc.langgraph4j</groupId>
+            <artifactId>langgraph4j-postgres-saver</artifactId>
+            <version>${langgraph4j.version}</version>
         </dependency>
 
         <dependency>

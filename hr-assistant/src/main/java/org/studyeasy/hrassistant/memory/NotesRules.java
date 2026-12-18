@@ -84,7 +84,9 @@ public final class NotesRules {
     }
 
     private static List<String> noted(State state) {
-        List<String> all = new ArrayList<>(state.facts());
+        // What was already accepted from earlier messages, so that a new note may build on it.
+        List<String> all = new ArrayList<>(List.of(state.topic()));
+        all.addAll(state.facts());
         all.addAll(state.options());
         return all;
     }

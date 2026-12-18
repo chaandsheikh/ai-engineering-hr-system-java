@@ -43,7 +43,8 @@ class HorillaClientTest {
         var props = new AssistantProperties("x".repeat(32), "jdbc:h2:mem:x", baseUrl, "localhost:8000", timeoutSeconds, 30, 4000, 30,
                 new AssistantProperties.Claude(false, "", "m", "low", 1024, 4, 6.5),
                 new AssistantProperties.Voice(true, "http://speech:8200", 1_000_000, 30, 20));
-        return new HorillaClient(new HttpClientConfig().horillaRestClient(props), JsonMapper.builder().build());
+        var config = new HttpClientConfig();
+        return new HorillaClient(config.horillaRestClient(props), config.horillaWriteClient(props), JsonMapper.builder().build());
     }
 
     @Test
@@ -100,5 +101,55 @@ class HorillaClientTest {
         horilla.json("/list", "{\"next\":null,\"results\":[1,2,3]}");
         assertThat(client.getAll("/list", "t")).hasSize(3);
         assertThat(horilla.seen()).hasSize(1);
+    }
+
+    // ---- writes (Phase 6) -------------------------------------------------------------------
+
+    @Test
+    void aWriteCarriesTheTokenAndAJsonBodyAndReturnsAnythingBelow500() {
+        horilla.raw("/api/v1/leave/user-request/", 400, "{\"non_field_errors\":[\"already\"]}", "application/json");
+        var written = client.write("POST", "/api/v1/leave/user-request/", "abc", java.util.Map.of("start_date", "2026-12-21"));
+        assertThat(written.status()).isEqualTo(400);
+        assertThat(written.body().toString()).contains("already");
+        var seen = horilla.seen().get(0);
+        assertThat(seen.method()).isEqualTo("POST");
+        assertThat(seen.authorization()).isEqualTo("Bearer abc");
+        assertThat(new String(seen.body())).isEqualTo("{\"start_date\":\"2026-12-21\"}");
+    }
+
+    @Test
+    void aWriteThatHorillaFailedOnIsUnavailableBecauseItMayHaveHappened() {
+        horilla.raw("/x", 500, "", "application/json");
+        assertThatThrownBy(() -> client.write("PUT", "/x", "t", null)).isInstanceOf(HorillaException.Unavailable.class);
+    }
+
+    @Test
+    void aWriteWhoseAnswerIsLostIsSentOnceNotTwice() {
+        // Apache's default would send a PUT or a DELETE again; the write client must not.
+        horilla.respondWith((method, path, authorization, body) -> FakeHorilla.LOST);
+        for (String method : List.of("PUT", "DELETE", "POST")) {
+            horilla.seen(); // the count below is per method
+            assertThatThrownBy(() -> client.write(method, "/lost/" + method, "t", null))
+                    .isInstanceOf(HorillaException.Unavailable.class);
+            assertThat(horilla.seenOn("/lost/" + method)).hasSize(1);
+        }
+    }
+
+    @Test
+    void theReadClientWouldHaveSentALostPutTwice() {
+        // Why there is a write client: Apache treats PUT and DELETE as safe to repeat, and says nothing.
+        var props = new AssistantProperties("x".repeat(32), "jdbc:h2:mem:x", horilla.baseUrl(), "localhost:8000", 1, 30, 4000, 30,
+                new AssistantProperties.Claude(false, "", "m", "low", 1024, 4, 6.5),
+                new AssistantProperties.Voice(true, "http://speech:8200", 1_000_000, 30, 20));
+        var reading = new HorillaClient(new HttpClientConfig().horillaRestClient(props), JsonMapper.builder().build());
+        horilla.respondWith((method, path, authorization, body) -> FakeHorilla.LOST);
+        assertThatThrownBy(() -> reading.write("PUT", "/lost/read", "t", null)).isInstanceOf(HorillaException.Unavailable.class);
+        assertThat(horilla.seenOn("/lost/read")).hasSizeGreaterThan(1);
+    }
+
+    @Test
+    void aWriteWithATokenHorillaRefusesIsNotSignedIn() {
+        horilla.raw("/x", 401, "<html>login</html>", "text/html");
+        assertThatThrownBy(() -> client.write("POST", "/x", "t", null)).isInstanceOf(HorillaException.NotSignedIn.class);
     }
 }

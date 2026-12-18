@@ -144,7 +144,8 @@ class HrToolsTest {
                 }
             }).map(p -> root.relativize(p).toString().replace('\\', '/')).sorted().toList();
             assertThat(importers).containsExactly("claude/ClaudeAssistant.java", "claude/ClaudeNotes.java",
-                    "claude/HrTools.java", "claude/PolicyTools.java", "memory/Chat.java", "memory/ChatContext.java",
+                    "claude/HrTools.java", "claude/PolicyTools.java", "claude/ProposalMaker.java", "claude/ProposalTools.java",
+                    "memory/Chat.java", "memory/ChatContext.java",
                     "memory/EmployeeChatMemory.java");
             for (String file : importers.stream().filter(f -> f.startsWith("memory/")).toList()) {
                 for (String line : Files.readAllLines(root.resolve(file))) {
