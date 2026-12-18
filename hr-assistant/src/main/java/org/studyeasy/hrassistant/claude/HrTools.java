@@ -91,7 +91,7 @@ public class HrTools {
 
     @Tool(name = "plan_leave", description = "Works out, in code, what the signed-in employee's balance of one "
             + "leave type would be after taking a number of days, and optionally whether at least "
-            + "`minimum_remaining` days would be left. Reads the current balance itself; never pass a balance. "
+            + "`minimumRemaining` days would be left. Reads the current balance itself; never pass a balance. "
             + "Use for any 'if I take N days, will I still have...' question.")
     public Map<String, Object> planLeave(
             @ToolParam(description = "How many days the employee wants to take (more than 0, at most 60)")

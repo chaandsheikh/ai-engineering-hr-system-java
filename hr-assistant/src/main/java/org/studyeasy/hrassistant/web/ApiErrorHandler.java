@@ -7,10 +7,10 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
-import org.springframework.web.servlet.resource.NoResourceFoundException;
 import org.studyeasy.hrassistant.horilla.HorillaException;
 import org.studyeasy.hrassistant.speech.SpeechException;
 
@@ -50,13 +50,14 @@ public class ApiErrorHandler {
                         + "with 1 to 2000 characters and no other field.")));
     }
 
-    @ExceptionHandler(NoResourceFoundException.class)
-    ResponseEntity<Map<String, Object>> notFound(NoResourceFoundException e) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("detail", "Not Found"));
-    }
-
     @ExceptionHandler(Exception.class)
     ResponseEntity<Map<String, Object>> unexpected(Exception e) {
+        // Spring's own web errors (404, 405, 415 ...) keep their status.
+        if (e instanceof ErrorResponse web) {
+            HttpStatus status = HttpStatus.resolve(web.getStatusCode().value());
+            return ResponseEntity.status(web.getStatusCode())
+                    .body(Map.of("detail", status == null ? "Error" : status.getReasonPhrase()));
+        }
         log.error("unexpected error type={}", e.getClass().getSimpleName());
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(Map.of("detail", "Internal Server Error"));
     }

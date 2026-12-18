@@ -10,7 +10,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 /** application.yml with nothing but the two required values: every other default is the Python one. */
 @SpringBootTest(classes = AssistantDefaultsTest.Config.class, properties = {
         "ASSISTANT_SHARED_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
-        "ASSISTANT_DATABASE_URL=jdbc:h2:mem:y"})
+        "ASSISTANT_DATABASE_URL=jdbc:h2:mem:y",
+        // Defaults only: neither a local .env nor a key in the shell may change them.
+        "spring.config.import=optional:file:no-env-file-in-tests[.properties]",
+        "ANTHROPIC_API_KEY="})
 class AssistantDefaultsTest {
 
     @Autowired

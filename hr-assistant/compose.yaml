@@ -1,4 +1,6 @@
 # hr-assistant (Java): its own Compose project with its own PostgreSQL. Nothing here changes Horilla.
+# The project name differs from the Python assistant's ("hr-assistant"), so the two never share
+# containers or volumes. Do not run both at once: both answer to the name hr-assistant on Horilla's network.
 #   cd ../horilla-hr && docker compose up -d          (creates the network horilla-hr_default)
 #   cd ../hr-assistant && docker compose up -d --build
 #
@@ -7,6 +9,8 @@
 #              Internal: nothing on it can reach the internet, and Horilla cannot reach it.
 #   horilla    Horilla's network, joined by the app only, to call web:8000 and to be called
 #              by the bridge as http://hr-assistant:8100. The database never joins it.
+name: hr-assistant-java
+
 services:
   assistant-db:
     image: postgres:16

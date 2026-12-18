@@ -23,6 +23,8 @@ public class FakeHorilla {
     private final HttpServer server;
     private final Map<String, Reply> routes = new ConcurrentHashMap<>();
     private final List<Seen> seen = new CopyOnWriteArrayList<>();
+    private final Map<String, List<Reply>> queues = new ConcurrentHashMap<>();
+    private final Map<String, Integer> asked = new ConcurrentHashMap<>();
 
     public FakeHorilla() {
         try {
@@ -45,11 +47,20 @@ public class FakeHorilla {
 
     public void reset() {
         routes.clear();
+        queues.clear();
+        asked.clear();
         seen.clear();
     }
 
     public FakeHorilla json(String path, int status, String body) {
         routes.put(path, new Reply(status, body, 0, "application/json"));
+        return this;
+    }
+
+    /** Answers a path with these replies in turn (the last one repeats). */
+    public FakeHorilla inTurn(String path, int status, String... bodies) {
+        queues.put(path, java.util.Arrays.stream(bodies)
+                .map(b -> new Reply(status, b, 0, "application/json")).toList());
         return this;
     }
 
@@ -79,7 +90,13 @@ public class FakeHorilla {
         byte[] body = ex.getRequestBody().readAllBytes();
         seen.add(new Seen(ex.getRequestMethod(), ex.getRequestURI().getPath(), ex.getRequestURI().getQuery(),
                 ex.getRequestHeaders().getFirst("Authorization"), ex.getRequestHeaders().getFirst("Host"), body));
-        Reply reply = routes.get(ex.getRequestURI().getPath());
+        String path = ex.getRequestURI().getPath();
+        List<Reply> turns = queues.get(path);
+        Reply reply = routes.get(path);
+        if (turns != null) {
+            int n = asked.merge(path, 1, Integer::sum) - 1;
+            reply = turns.get(Math.min(n, turns.size() - 1));
+        }
         if (reply == null) {
             reply = new Reply(404, "{\"error\":\"nothing here\"}", 0, "application/json");
         }

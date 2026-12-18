@@ -4,6 +4,9 @@ server:
 spring:
   application:
     name: hr-assistant
+  config:
+    # A local .env file (the same one Docker Compose reads) is picked up when it exists.
+    import: optional:file:.env[.properties]
   datasource:
     url: ${assistant.database-url}
     username: ${ASSISTANT_DB_USER:ai_assistant}

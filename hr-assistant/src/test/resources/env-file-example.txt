@@ -1,0 +1,4 @@
+ASSISTANT_SHARED_SECRET=from-the-env-file-0123456789-0123456789
+ASSISTANT_DATABASE_URL=jdbc:h2:mem:envfile
+HORILLA_BASE_URL=http://from-env-file:8000
+CLAUDE_MODEL=from-the-env-file

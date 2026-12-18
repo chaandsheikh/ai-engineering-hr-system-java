@@ -147,4 +147,12 @@ class ChatTest extends ApiTest {
     void errorsAlwaysHaveADetail() throws Exception {
         mvc.perform(post("/v1/chat")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.detail").exists());
     }
+
+    @Test
+    void aWrongMethodOrPathKeepsItsOwnStatusInsteadOfBecoming500() throws Exception {
+        mvc.perform(asMaya(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/v1/chat")))
+                .andExpect(status().isMethodNotAllowed()).andExpect(jsonPath("$.detail").exists());
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/nothing-here"))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.detail").exists());
+    }
 }
