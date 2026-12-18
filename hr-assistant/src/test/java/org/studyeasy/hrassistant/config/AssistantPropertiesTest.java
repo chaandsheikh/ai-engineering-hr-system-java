@@ -10,7 +10,7 @@ class AssistantPropertiesTest {
     private static final String SECRET = "x".repeat(40);
 
     private AssistantProperties make(String secret, String dbUrl, String claudeKey) {
-        return new AssistantProperties(secret, dbUrl, "http://web:8000", "", 10, 30,
+        return new AssistantProperties(secret, dbUrl, "http://web:8000", "", 10, 30, 4000, 30,
                 new AssistantProperties.Claude(true, claudeKey, "claude-sonnet-5-5", "low", 1024, 4, 6.5),
                 new AssistantProperties.Voice(true, "http://speech:8200", 1_000_000, 30, 20));
     }

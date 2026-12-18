@@ -39,7 +39,7 @@ class HrToolsTest {
     @BeforeAll
     static void start() {
         horilla = new FakeHorilla();
-        var props = new AssistantProperties("x".repeat(32), "jdbc:h2:mem:x", horilla.baseUrl(), "localhost:8000", 2, 30,
+        var props = new AssistantProperties("x".repeat(32), "jdbc:h2:mem:x", horilla.baseUrl(), "localhost:8000", 2, 30, 4000, 30,
                 new AssistantProperties.Claude(true, "k", "m", "low", 1024, 4, 6.5),
                 new AssistantProperties.Voice(true, "http://speech:8200", 1_000_000, 30, 20));
         data = new HorillaData(new HorillaClient(new HttpClientConfig().horillaRestClient(props), JsonMapper.builder().build()));
@@ -131,6 +131,8 @@ class HrToolsTest {
 
     @Test
     void onlyTheClaudePackageTouchesSpringAiOrTheAnthropicSdk() throws IOException {
+        // The one exception is the chat memory: it holds messages as Spring AI's own Message type and is a ChatMemory,
+        // and imports nothing else of Spring AI (no ChatClient, no model, no Anthropic SDK).
         Path root = Path.of("src/main/java/org/studyeasy/hrassistant");
         try (Stream<Path> files = Files.walk(root)) {
             List<String> importers = files.filter(p -> p.toString().endsWith(".java")).filter(p -> {
@@ -141,8 +143,16 @@ class HrToolsTest {
                     throw new IllegalStateException(e);
                 }
             }).map(p -> root.relativize(p).toString().replace('\\', '/')).sorted().toList();
-            assertThat(importers).containsExactly("claude/ClaudeAssistant.java", "claude/HrTools.java",
-                    "claude/PolicyTools.java");
+            assertThat(importers).containsExactly("claude/ClaudeAssistant.java", "claude/ClaudeNotes.java",
+                    "claude/HrTools.java", "claude/PolicyTools.java", "memory/Chat.java", "memory/ChatContext.java",
+                    "memory/EmployeeChatMemory.java");
+            for (String file : importers.stream().filter(f -> f.startsWith("memory/")).toList()) {
+                for (String line : Files.readAllLines(root.resolve(file))) {
+                    if (line.startsWith("import org.springframework.ai.")) {
+                        assertThat(line).matches("import org\\.springframework\\.ai\\.chat\\.(messages|memory)\\..*");
+                    }
+                }
+            }
         }
     }
 }

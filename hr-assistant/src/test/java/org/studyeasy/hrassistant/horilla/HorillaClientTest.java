@@ -40,7 +40,7 @@ class HorillaClientTest {
     }
 
     static HorillaClient clientFor(String baseUrl, int timeoutSeconds) {
-        var props = new AssistantProperties("x".repeat(32), "jdbc:h2:mem:x", baseUrl, "localhost:8000", timeoutSeconds, 30,
+        var props = new AssistantProperties("x".repeat(32), "jdbc:h2:mem:x", baseUrl, "localhost:8000", timeoutSeconds, 30, 4000, 30,
                 new AssistantProperties.Claude(false, "", "m", "low", 1024, 4, 6.5),
                 new AssistantProperties.Voice(true, "http://speech:8200", 1_000_000, 30, 20));
         return new HorillaClient(new HttpClientConfig().horillaRestClient(props), JsonMapper.builder().build());

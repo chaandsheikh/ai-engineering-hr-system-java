@@ -22,6 +22,8 @@ public final class Replies {
             + "Managers can see their team's requests on the Leave page in Horilla.";
     public static final String READ_ONLY =
             "I can't submit, approve or change anything. Please use the Leave page in Horilla for that.";
+    public static final String ASK_IN_FULL = "I can't tell what that refers to. Please ask the full question, "
+            + "for example: who approves annual leave?";
     public static final String NO_SPEECH = "Sorry, I didn't catch that. Please try again, or type your question.";
 
     public static final String POLICY_NOT_FOUND =

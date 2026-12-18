@@ -16,6 +16,8 @@ public record AssistantProperties(
         String horillaHostHeader,
         int requestTimeoutSeconds,
         int retentionDays,
+        int contextTokenBudget,
+        int chatQuietMinutes,
         Claude claude,
         Voice voice) {
 
@@ -50,6 +52,15 @@ public record AssistantProperties(
         }
         if (databaseUrl == null || databaseUrl.isBlank()) {
             problems.add("ASSISTANT_DATABASE_URL (required)");
+        }
+        if (retentionDays < 1) {
+            problems.add("RETENTION_DAYS (1 or more)");
+        }
+        if (contextTokenBudget < 1000) {
+            problems.add("CONTEXT_TOKEN_BUDGET (1000 or more)");
+        }
+        if (chatQuietMinutes < 1) {
+            problems.add("CHAT_QUIET_MINUTES (1 or more)");
         }
         if (voice != null && (voice.maxBytes() <= 0 || voice.maxBytes() > 10_000_000)) {
             problems.add("VOICE_MAX_BYTES (1 to 10000000)");

@@ -15,6 +15,11 @@ public class MutableClock extends Clock {
         fixed = LocalDate.parse(day).atTime(12, 0).toInstant(ZoneOffset.UTC);
     }
 
+    /** Moves the clock on from now (or from the day it was set to). */
+    public void advance(java.time.Duration time) {
+        fixed = instant().plus(time);
+    }
+
     public void real() {
         fixed = null;
     }

@@ -28,6 +28,10 @@ public class ScriptedChatModel implements ChatModel {
     private volatile RuntimeException error;
     private int step;
     public final List<Prompt> prompts = new CopyOnWriteArrayList<>();
+    /** The background calls that propose the chat notes. They do not take a step of the script and are not in prompts. */
+    public final List<Prompt> notesPrompts = new CopyOnWriteArrayList<>();
+    private volatile Function<String, String> notes = said -> null;
+    private volatile long notesDelayMs;
 
     @SafeVarargs
     public final synchronized void play(Function<Prompt, ChatResponse>... steps) {
@@ -37,10 +41,22 @@ public class ScriptedChatModel implements ChatModel {
 
     public synchronized void reset() {
         prompts.clear();
+        notesPrompts.clear();
+        notes = said -> null;
+        notesDelayMs = 0;
         script = List.of();
         delayMs = 0;
         error = null;
         step = 0;
+    }
+
+    /** What the notes call saves: from the employee's words it is given, the JSON arguments of save_notes, or null. */
+    public void notes(Function<String, String> arguments) {
+        this.notes = arguments;
+    }
+
+    public void notesDelay(long ms) {
+        this.notesDelayMs = ms;
     }
 
     public void delay(long ms) {
@@ -64,6 +80,9 @@ public class ScriptedChatModel implements ChatModel {
 
     @Override
     public ChatResponse call(Prompt prompt) {
+        if (prompt.getSystemMessage().getText().startsWith("You keep short notes")) {
+            return notesCall(prompt);
+        }
         prompts.add(prompt);
         try {
             if (delayMs > 0) {
@@ -82,6 +101,17 @@ public class ScriptedChatModel implements ChatModel {
         }
         // Tool calls are returned as they are: Spring AI's ChatClient runs the tools and calls us again.
         return next.apply(prompt);
+    }
+
+    private ChatResponse notesCall(Prompt prompt) {
+        notesPrompts.add(prompt);
+        try {
+            Thread.sleep(notesDelayMs);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        String arguments = notes.apply(prompt.getUserMessage().getText());
+        return (arguments == null ? text("") : toolCall("save_notes", arguments)).apply(prompt);
     }
 
     // ---- script steps ----------------------------------------------------------------------

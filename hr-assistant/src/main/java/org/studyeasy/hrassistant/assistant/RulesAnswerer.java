@@ -37,6 +37,11 @@ public class RulesAnswerer {
     public Answer answer(CurrentUser user, String message) {
         String intent = intents.detect(message);
         boolean policy = intents.isPolicyQuestion(message);
+        // The rules see one message at a time: a follow-up that lost its subject is not guessed at.
+        boolean cannotFollow = intents.isRecall(message)
+                || (intent.equals("unknown") && intents.isFollowUp(message))
+                || (intent.equals("my_leave_balance") && intents.pointsBack(message));
+        boolean lost = cannotFollow && !intents.namesARule(message);
         try {
             if (intent.equals("refused_topic")) {
                 return Answer.rules(Replies.REFUSED, intent);
@@ -52,7 +57,7 @@ public class RulesAnswerer {
                 // Never answer someone else's leave question with the user's own numbers.
                 return Answer.rules(Replies.OWN_ONLY, "other_person");
             }
-            if (policy) {
+            if (policy && !lost) {
                 return policyAnswers.answer(user, message);
             }
             String possessive = guard.otherPerson(message, user);
@@ -70,6 +75,9 @@ public class RulesAnswerer {
                     // Someone Horilla does not show this user at all: nothing to look up.
                     return Answer.rules(Replies.NOT_ALLOWED, "other_person");
                 }
+            }
+            if (lost) {
+                return Answer.rules(Replies.ASK_IN_FULL, "unclear");
             }
             List<String> tools = INTENT_TOOLS.getOrDefault(intent, List.of());
             return switch (intent) {

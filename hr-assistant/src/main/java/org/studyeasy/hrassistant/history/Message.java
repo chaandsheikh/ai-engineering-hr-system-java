@@ -39,6 +39,10 @@ public class Message {
         return role;
     }
 
+    public String getIntent() {
+        return intent;
+    }
+
     public String getContent() {
         return content;
     }

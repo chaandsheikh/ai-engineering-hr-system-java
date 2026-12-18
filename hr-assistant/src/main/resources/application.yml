@@ -39,6 +39,9 @@ assistant:
   horilla-host-header: ${HORILLA_HOST_HEADER:}
   request-timeout-seconds: ${REQUEST_TIMEOUT_SECONDS:10}
   retention-days: ${RETENTION_DAYS:30}
+  # Chat memory (docs/MEMORY.md): the most tokens in Claude's first call, and when a quiet chat is forgotten.
+  context-token-budget: ${CONTEXT_TOKEN_BUDGET:4000}
+  chat-quiet-minutes: ${CHAT_QUIET_MINUTES:30}
   claude:
     enabled: ${CLAUDE_ENABLED:true}
     api-key: ${ANTHROPIC_API_KEY:}

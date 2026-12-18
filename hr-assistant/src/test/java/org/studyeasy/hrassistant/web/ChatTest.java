@@ -37,7 +37,7 @@ class ChatTest extends ApiTest {
     @Test
     void leaveBalanceComesFromHorilla() throws Exception {
         HORILLA.json("/api/v1/leave/available-leave/", Data.BALANCES);
-        when(store.saveExchange(anyInt(), anyString(), anyString(), anyString())).thenReturn(UUID.randomUUID());
+        when(store.saveExchange(anyInt(), anyString(), anyString(), anyString(), any())).thenReturn(UUID.randomUUID());
         ask("How many annual leave days do I have left?").andExpect(status().isOk())
                 .andExpect(jsonPath("$.reply").value("You have 12 days of Annual Leave and 10 days of Sick Leave left."))
                 .andExpect(jsonPath("$.intent").value("my_leave_balance"))
@@ -91,7 +91,7 @@ class ChatTest extends ApiTest {
     @Test
     void theDatabaseBeingDownStillAnswers() throws Exception {
         HORILLA.json("/api/v1/leave/available-leave/", Data.BALANCES);
-        when(store.saveExchange(anyInt(), anyString(), anyString(), anyString()))
+        when(store.saveExchange(anyInt(), anyString(), anyString(), anyString(), any()))
                 .thenThrow(new DataAccessResourceFailureException("down"));
         ask("my leave balance").andExpect(status().isOk()).andExpect(jsonPath("$.history_saved").value(false))
                 .andExpect(jsonPath("$.conversation_id").value((Object) null))
@@ -101,9 +101,9 @@ class ChatTest extends ApiTest {
     @Test
     void historyIsSavedUnderTheVerifiedEmployee() throws Exception {
         UUID id = UUID.randomUUID();
-        when(store.saveExchange(anyInt(), anyString(), anyString(), anyString())).thenReturn(id);
+        when(store.saveExchange(anyInt(), anyString(), anyString(), anyString(), any())).thenReturn(id);
         ask("  hello  ").andExpect(jsonPath("$.conversation_id").value(id.toString()));
-        verify(store).saveExchange(eq(25), eq("hello"), any(), eq("greeting"));
+        verify(store).saveExchange(eq(25), eq("hello"), any(), eq("greeting"), any());
     }
 
     @Test
@@ -119,10 +119,11 @@ class ChatTest extends ApiTest {
                     .header("X-Horilla-Token", "very-private-token").contentType(MediaType.APPLICATION_JSON)
                     .content("{\"message\":\"hello my secret question\"}"));
         } finally {
+            settleMemory(); // the chat memory logs from its own threads
             root.detachAppender(appender);
             root.setLevel(before);
         }
-        String logs = appender.list.stream().map(ILoggingEvent::getFormattedMessage)
+        String logs = new java.util.ArrayList<>(appender.list).stream().map(ILoggingEvent::getFormattedMessage)
                 .reduce("", (a, b) -> a + "\n" + b);
         assertThat(logs).contains("chat channel=text").doesNotContain("very-private-token", Data.SECRET, "secret question");
     }
