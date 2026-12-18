@@ -14,6 +14,9 @@ spring:
       connection-timeout: 3000
   jpa:
     open-in-view: false
+  flyway:
+    # V1 runs everywhere; V2 (pgvector) only on PostgreSQL. The unit tests use H2 and so run V1 alone.
+    locations: classpath:db/migration/common,classpath:db/migration/{vendor}
   jackson:
     property-naming-strategy: SNAKE_CASE
     deserialization:
@@ -45,6 +48,19 @@ assistant:
     max-rounds: ${CLAUDE_MAX_ROUNDS:4}
     # The whole Claude path, kept under the bridge's 10-second timeout.
     deadline-seconds: ${CLAUDE_DEADLINE_SECONDS:6.5}
+  policy:
+    files-dir: ${POLICY_FILES_DIR:policy-files}
+    model-cache: ${POLICY_MODEL_CACHE:policy-models}
+    model-threads: ${POLICY_MODEL_THREADS:2}
+    preload: ${POLICY_PRELOAD:false}
+    max-bytes: ${POLICY_MAX_BYTES:10485760}
+    # The rerank score a passage needs before it counts as an answer (docs/RAG.md).
+    min-score: ${POLICY_MIN_SCORE:-8.0}
+    top-k: ${POLICY_TOP_K:5}
+    worker: ${POLICY_WORKER:true}
+    # Reading a file runs in its own JVM with this heap and this time limit.
+    parse-heap-mb: ${POLICY_PARSE_HEAP_MB:384}
+    parse-timeout-seconds: ${POLICY_PARSE_TIMEOUT_SECONDS:600}
   voice:
     enabled: ${VOICE_ENABLED:true}
     speech-url: ${SPEECH_URL:http://speech:8200}
