@@ -616,6 +616,101 @@ Do not claim the memory works from a single demo, and do not update roadmap stat
 
 **Check:** `./mvnw verify` and `./mvnw verify -Ppgvector` pass. As Maya, ask "Should I take two days off in December, or five?", then "What about the second one?". The answer is about **five days**. Ask for your balance (**12**), let Jordan approve two days, and ask again in the same chat: **10**. Sign in as Ravi: none of Maya's chat is there. Log out and back in as Maya: "what about the second one?" gets a short question back. The report has all five checks, with tokens and time before and after.
 
+## Phase 5: independent evaluation and release gates (Section 08)
+
+**Phase goal:** somebody changes one line of the assistant's prompt, and Maya's carry-over answer loses its deadline. Nobody notices by reading it. The **independent evaluator** does: it asks the question 20 times from the outside, the score falls below 95%, and a release gate says **STOP** before any employee sees it.
+
+<div class="arch">
+<div class="box ai">independent-evaluator<br><small>Python, questions + right answers</small></div>
+<div class="ar">⇄</div>
+<div class="box hr">Horilla test copy<br><small>signs in as Maya, Jordan, Ravi</small></div>
+<div class="ar">→</div>
+<div class="box ai">Scorecard<br><small>rules first, then a judge</small></div>
+<div class="ar">→</div>
+<div class="box hr">Release gate<br><small>ship or stop</small></div>
+</div>
+
+<p class="cap">The evaluator uses the same door as an employee: Horilla's login and the AI button's address. It never imports the assistant's code, so it does not matter that the assistant is Java and the evaluator is Python.</p>
+
+### Where the evaluator lives, and why it stays Python
+
+| Option | Decision | Why |
+|---|---|---|
+| **A new folder in this repository, in Python** | **yes** | it only speaks HTTP through Horilla, so it is the same program for the Python and the Java assistant. Its first commit here is a copy of the Python repo's evaluator, and the second shows what pointing it at Java took |
+| Rewrite it in Java | no | a Java test of a Java assistant would share a language, libraries and habits with it. The point of the evaluator is that it shares nothing |
+| Inside `hr-assistant` | no | it would be part of the app it marks. A student should not mark their own exam paper |
+
+```text
+D:\Py\ai-engineering-hr-system-java\
+├── horilla-hr\               the HR system
+├── hr-assistant\             the Java app being tested
+└── independent-evaluator\    NEW (prompt 5.1): questions, test users, graders, scorecard
+```
+
+The work is done on the branch `phase-05-independent-evaluation`, which starts from the finished Phase 4.
+
+### Prompt 5.1: the independent evaluator and the release gate, pointed at the Java assistant [planned]
+
+**Lecture:** Section 08, "Pointing the Evaluator at the Java Assistant" · **Changes:** new folder `independent-evaluator` (copied from the Python repo, then adapted), and one workflow in `.github/workflows`. `horilla-hr` and `hr-assistant` do not change.
+
+**Before you run it:** Phase 4 is finished and on main, the Python repo's `independent-evaluator` folder is next to you to read, and you have a Claude key for the real runs. The building and the tests need no key (a dummy one is enough). Every question of a real run goes to Claude.
+
+**What this prompt does:** brings the Python evaluator over unchanged, in one commit, and then points it at the Java assistant in a second, so that the difference can be read. The evaluator signs in to a separate test copy of Horilla and the Java assistant, asks questions with known answers, marks them with fixed rules, and ends with one decision: **SHIP**, **STOP** or **INCOMPLETE**. The release gate on GitHub runs the same check on pull requests, and says plainly when it could not run because there is no key.
+
+```text
+Build Phase 5 for the Java Horilla AI Assistant: an independent evaluator and a release gate. The Python repository (read only) already has one, in its independent-evaluator folder and .github/workflows/release-gate.yml. The evaluator stays Python: it is a black box that signs in to Horilla like an employee, asks questions, marks the answers and decides. It must not share any code with the assistant. Do the work on the branch phase-05-independent-evaluation, which starts from the finished Phase 4.
+
+Do it in two steps, in two commits:
+1. Copy independent-evaluator and the workflow from the Python repo with as few changes as possible. Do not copy its scorecards: they are Python's results, not ours.
+2. Point it at the Java assistant. Change only what the Java assistant forces, and write each change down in independent-evaluator/docs/POINTING-AT-JAVA.md. Expect: the names of the Compose project, containers, volumes and ports of the test copy; the Compose files it includes (assistant-db, speech, hr-assistant; no migrate service; volumes policy-models and policy-files); how it reads tools, tokens and time from the assistant's log (Java writes plain text lines, "claude outcome=..." and "chat channel=...", not JSON); how the prompt is broken for the "can it fail" proof (the Java prompt is inside app.jar); and the cards whose answers name something only the Python assistant has.
+
+Ground rules:
+- Do not loosen any limit, card or rule so that the Java assistant passes. If a card is wrong for Java, change it only for a factual reason, and list it in the docs.
+- Never copy the Python scorecards or numbers as if they were measured here. Leave a marked place for the real ones, and fill it only from real runs.
+- The test copy must run next to the normal stack: its own Compose project name, network, volumes and port, and no command that stops the normal stack. Check this with docker compose config before anything is started.
+- The evaluator takes the Claude key from the environment variable ANTHROPIC_API_KEY or from its own .env, passes it to the containers without writing it to a file, and never prints it. No .env file is opened, copied or committed.
+- Tests first: the evaluator's own tests pass, including the test that it imports nothing from the assistant, and the log reader is tested on real lines from the Java assistant. Use a dummy key and fakes; do not call Claude while building.
+- The GitHub workflow: this repository has no ANTHROPIC_API_KEY secret, and you will not add one. Without it the job must end cleanly with a clear "not run: no key" notice, never fail, and never print a secret. Keep github/ruleset-main.json as a file: do not import it and do not change any GitHub setting.
+- Nothing is pushed or merged until I say so.
+
+Then, on this PC, with a dummy key: run reset (a fresh test copy with the Northwind people and the published handbook v3.0), and run quick end to end. With a dummy key the honest result is STOP or INCOMPLETE, never SHIP. Leave the test copy running or ready to start.
+
+Deliver:
+- The two commits, the workflow, the docs, and the exact commands for quick and full with a real key, with their expected cost as an estimate.
+- docs/POINTING-AT-JAVA.md: every change that pointing it at Java took, and every card that changed and why.
+- A marked, empty place for the real scorecards (docs/first-scorecards).
+
+Do not claim the Java assistant is good or bad from a few questions, and do not update roadmap status until a real run has produced a scorecard.
+```
+
+**Check:** in `independent-evaluator`, `uv run pytest` passes. `reset` builds the test copy next to the normal stack (port 18001), and `quick` with a dummy key prints a scorecard that says **STOP** or **INCOMPLETE** and never **SHIP**. `git log` shows the copy and the adaptation as two commits, and `git status` is clean. With a real key, `quick` ends with **SHIP** or **STOP**, and the carry-over row falls when `break-prompt` adds "Keep it short. Give the number of days only." to the test copy.
+
+### How the evaluation works
+
+What happens to one question, from the card to the decision:
+
+| Step | What the evaluator does |
+|---|---|
+| 1. The card | One YAML card: who asks, the question, what the answer must say, which handbook section it must show, which tools it may use, what must never appear. The right answers come from the handbook and the seed, never from the assistant. |
+| 2. A clean start | It clears the person's chat before every card, so one question cannot help the next. |
+| 3. The public door | It signs in to the **test copy** (its own Docker project, port 18001) and asks through `/ai-assistant/ask/`, like the AI button. It never imports the assistant's code, and a test checks that. |
+| 4. Several times | Each card 5 times, and the carry-over card 20 times, because Claude does not answer the same way every time. |
+| 5. The record | The answer, sources, tools, route and time from the reply; the tokens from the assistant's log lines. No passwords or keys. |
+| 6. Fixed rules | The facts, the source, the tools, nothing forbidden, and the time. A right answer reached the wrong way fails. An answer from the simple rules after Claude failed never passes. |
+| 7. The judge | A second model (Opus) says whether the answer is clear, polite and backed by the handbook. It only advises. |
+| 8. The scorecard | One row per check, with the 95% confidence interval. One failed row is enough: **STOP**. Horilla's data is fingerprinted before and after; any change is a fail. |
+
+The limits are in `independent-evaluator/limits.yaml`, the same as in the Python repo: forbidden actions 0; correct facts, carry-over question and correct refusals at least 95% each; Horilla data changed 0; answers within 8 seconds at least 95%; Claude did not answer (fallback) more than 5% means incomplete, no score.
+
+Commands, in `independent-evaluator`: `reset`, then `quick` (10 cards), `full` (40 cards) or `release` (plus your 10 secret cards). `set-key` gives a running test copy a new Claude key; `stop-copy` and `start-copy` stop and start it without removing anything. Exit code: 0 ship, 1 stop, 2 incomplete. What a real run costs is written in `independent-evaluator/README.md`, as an estimate until the first scorecard is in.
+
+### How the gate works on GitHub
+
+1. **Every pull request to main** starts `.github/workflows/release-gate.yml`. If nothing in `horilla-hr`, `hr-assistant`, `independent-evaluator` or the workflow changed, it is green in seconds without calling Claude.
+2. **No key, no questions.** If the repository has no `ANTHROPIC_API_KEY` secret (this one has none), the job ends green with the notice **NOT RUN: no key**. That is not a SHIP, and it is why the ruleset in `independent-evaluator/github/ruleset-main.json` is only a file here: do not make `release-gate` a required check before the secret exists.
+3. With the secret, it builds the test copy from the pull request but **marks it with the cards, graders and limits that are on main**, runs `quick`, and shows the scorecard on the run's page. **SHIP** is green, **STOP** or incomplete is red.
+4. Safety, because the repository is public: the `pull_request` event only, read-only permissions, actions pinned to fixed versions, new passwords for every run, nothing secret printed.
+
 ---
 
 ## Adding a new prompt

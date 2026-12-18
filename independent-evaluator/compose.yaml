@@ -1,0 +1,13 @@
+# The test copy: both stacks again, as one separate Compose project. Started only by
+# `python -m evaluator reset`, which checks that nothing is shared with the normal stack.
+# env_file is named, so that horilla-hr/.env and hr-assistant/.env are never read.
+# Own project name and own port (18001), so it runs next to the normal stack (projects horilla-hr and
+# hr-assistant-java, ports 8000 and 8100) without stopping it.
+name: hrjava-eval
+include:
+  - path: [../horilla-hr/docker-compose.yml, ./compose.horilla.yaml]
+    project_directory: ../horilla-hr
+    env_file: ./test-copy.env
+  - path: [../hr-assistant/compose.yaml, ./compose.assistant.yaml]
+    project_directory: ../hr-assistant
+    env_file: ./test-copy.env

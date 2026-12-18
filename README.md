@@ -8,7 +8,8 @@ where the same assistant is built in Python (FastAPI).
 |---|---|
 | The Northwind seed script | [`horilla-hr/northwind_seed.py`](horilla-hr/northwind_seed.py), see step 2 below |
 | The account list | [`docs/northwind-accounts.md`](docs/northwind-accounts.md) |
-| The prompts for every step | [`docs/hr-assistant/prompts.md`](docs/hr-assistant/prompts.md), phases 1 to 4 so far |
+| The prompts for every step | [`docs/hr-assistant/prompts.md`](docs/hr-assistant/prompts.md), phases 1 to 5 so far |
+| The independent evaluator and the release gate | [`independent-evaluator/README.md`](independent-evaluator/README.md) |
 
 ## What is here
 
@@ -16,6 +17,7 @@ where the same assistant is built in Python (FastAPI).
 ai-engineering-hr-system-java/
 ├── horilla-hr/      Horilla 2.4.0 (Django), with northwind_seed.py
 ├── hr-assistant/    the Java assistant (from phase 1)
+├── independent-evaluator/   the exam for the assistant: a separate Python program (phase 5)
 └── docs/            account list, architecture page and the phase prompts
 ```
 
@@ -81,8 +83,8 @@ The phases follow the [platform roadmap](https://hr-retail-ai-platform.studyeasy
 | P00 | `setup-horilla-and-northwind` | Horilla, the Northwind people and the account list | ready |
 | P01, P02 | `phase-01_02-voice-and-claude-tools` | voice and text assistant, then Claude tool calling | ready |
 | P03 | `phase-03-rag` | HR policy documents, hybrid search and citations ([`docs/RAG.md`](hr-assistant/docs/RAG.md)) | ready |
-| P04 | `phase-04-conversation-memory` | memory and context engineering ([`docs/MEMORY.md`](hr-assistant/docs/MEMORY.md)) | built |
-| P05 | `phase-05-independent-evaluation` | the evaluator and the release gate | planned |
+| P04 | `phase-04-conversation-memory` | memory and context engineering ([`docs/MEMORY.md`](hr-assistant/docs/MEMORY.md)) | ready |
+| P05 | `phase-05-independent-evaluation` | the evaluator and the release gate ([`independent-evaluator`](independent-evaluator/README.md)) | built |
 | P06 | `phase-06-agentic-approvals` | leave requests with a confirm card and the manager's approval | planned |
 | P07 | `phase-07-mcp-agent-sdk` | the assistant's tools as an MCP server | planned |
 

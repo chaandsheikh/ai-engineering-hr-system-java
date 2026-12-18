@@ -9,6 +9,8 @@
 .env
 *.env
 !.env.example
+# the evaluator's settings of the test copy: no secrets, and it has to be committed
+!independent-evaluator/test-copy.env
 # Horilla runtime files
 __pycache__/
 *.py[cod]
