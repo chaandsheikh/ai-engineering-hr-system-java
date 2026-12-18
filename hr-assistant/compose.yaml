@@ -13,7 +13,8 @@ name: hr-assistant-java
 
 services:
   assistant-db:
-    image: postgres:16
+    # The same PostgreSQL 16, plus pgvector. An existing volume needs one extra step: db/enable_pgvector.sql (README, Database).
+    image: pgvector/pgvector:0.8.7-pg16-trixie
     environment:
       # Admin of this instance only; the app logs in as ai_assistant (db/bootstrap.sql).
       POSTGRES_USER: assistant_admin
@@ -71,6 +72,13 @@ services:
       VOICE_MAX_BYTES: ${VOICE_MAX_BYTES:-1000000}
       VOICE_MAX_SECONDS: ${VOICE_MAX_SECONDS:-30}
       VOICE_TIMEOUT_SECONDS: ${VOICE_TIMEOUT_SECONDS:-20}
+      # Policy documents: files in their own volume, the two search models in another.
+      POLICY_FILES_DIR: /policy-files
+      POLICY_MODEL_CACHE: /models
+      POLICY_PRELOAD: ${POLICY_PRELOAD:-true}
+    volumes:
+      - policy-models:/models
+      - policy-files:/policy-files
     ports:
       # Loopback only, for local tests. The browser never calls the assistant (the bridge does);
       # remove this line in production.
@@ -85,10 +93,13 @@ services:
       speech:
         condition: service_started
     restart: unless-stopped
-    mem_limit: 768m
+    # Two ONNX models (off-heap) next to the JVM heap, and the file reader's own JVM while it works.
+    mem_limit: 1536m
 
 volumes:
   assistant-pgdata:
+  policy-models:
+  policy-files:
 
 networks:
   assistant:
