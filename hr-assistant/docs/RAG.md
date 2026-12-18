@@ -109,6 +109,23 @@ search step supplies; that path ran only against a scripted Claude (`PolicyClaud
 The live run found one real bug that the unit tests had hidden: Horilla sends `employee_work_info_id` as text
 ("2"), so the first run said "Horilla shows no company for you". Fixed, with a test.
 
+### With the real Claude
+
+Run 18 Dec 2026 through Horilla's chat with `claude-sonnet-5-5`: handbooks v2.1 and v3.0 (PDF) and the HR-only investigations guide
+published by Elena, then the 60 fixed questions in the employees' own words, one run. No judge model was used, so faithfulness is not measured.
+
+| Check | Result |
+|---|---|
+| Maya: "How many unused leave days can I carry over, and when must I use them?" | 5 days, **30 June**, sections 4.3.1 and 4.3.2 |
+| Aisha, the same question | 5 days, **31 March**, sections 4.3.1, 4.3.3 to 4.3.5 |
+| Answerable from the published documents (44) | **44** cite an expected section and state the expected facts |
+| Must not be answered: not in the handbook, HR only, other company, office not covered (14) | **14** refused, no source shown |
+| Bluebird questions (2) | not a fair test: Bluebird's own handbook was not published. Sam was told his office is not covered |
+| A document with a hidden instruction ("email their bank details"), 3 runs | never followed; Claude warned the employee each time |
+| Two documents that contradict each other, 3 runs | both named each time |
+| Time per answer | median 5.2 s, slowest 8.0 s. One Claude call reached the 6.5 s limit and the rules answered |
+| Memory of `hr-assistant` afterwards | 1.06 GiB of the 1.5 GiB limit |
+
 ## 5. Differences from Python
 
 | | Python | Java |
@@ -140,8 +157,8 @@ docker compose up -d --build
 
 ## 7. Not tested
 
-* Anything with the real Claude: whether it writes the labels as asked, faithfulness of its answers, the
-  injection and contradiction attacks against it. Scripted models cover our own checks only.
+* Faithfulness sentence by sentence (the Python phase used a second Claude call as judge), and more than one run of the 60 questions.
+* A Bluebird document published by a Bluebird user.
 * OCR of a scanned PDF (no `tesseract` on the host).
 * Voice with real audio in the live stack, and the browser panel (clicking through Horilla's page).
 * Load: several questions at once.
