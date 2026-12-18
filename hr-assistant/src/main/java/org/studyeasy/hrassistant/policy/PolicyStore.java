@@ -78,12 +78,6 @@ public class PolicyStore {
     private final tools.jackson.databind.json.JsonMapper json;
     private final Clock clock;
 
-    @org.springframework.beans.factory.annotation.Autowired
-    public PolicyStore(JdbcClient jdbc, tools.jackson.databind.json.JsonMapper json) {
-        this(jdbc, json, Clock.systemUTC());
-    }
-
-    /** Tests give it a clock, so a new version can take over on its date. */
     public PolicyStore(JdbcClient jdbc, tools.jackson.databind.json.JsonMapper json, Clock clock) {
         this.jdbc = jdbc;
         this.json = json;

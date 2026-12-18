@@ -131,10 +131,12 @@ public final class PolicyFiles {
     private static void checkDocx(byte[] data, BadFile mislabelled) {
         BadFile damaged = new BadFile("damaged", "This Word file is damaged and cannot be opened.");
         boolean document = false;
+        int entries = 0;
         long total = 0;
         try (ZipInputStream zip = new ZipInputStream(new ByteArrayInputStream(data))) {
             byte[] buffer = new byte[8192];
             for (ZipEntry entry = zip.getNextEntry(); entry != null; entry = zip.getNextEntry()) {
+                entries++;
                 document |= entry.getName().equals("word/document.xml");
                 int read;
                 while ((read = zip.read(buffer)) > 0) {
@@ -148,6 +150,9 @@ public final class PolicyFiles {
             if (e instanceof BadFile bad) {
                 throw bad;
             }
+            throw damaged;
+        }
+        if (entries == 0) {
             throw damaged;
         }
         if (!document) {

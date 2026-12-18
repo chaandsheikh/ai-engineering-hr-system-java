@@ -15,6 +15,7 @@ import org.testcontainers.utility.MountableFile;
  * admin), and the real search models. Needs Docker: run with ./mvnw verify -Ppgvector.
  */
 @Tag("pgvector")
+@org.springframework.context.annotation.Import(PgApiTest.TestClock.class)
 public abstract class PgApiTest extends ApiTest {
 
     static final String IMAGE = "pgvector/pgvector:0.8.7-pg16-trixie";
@@ -28,6 +29,15 @@ public abstract class PgApiTest extends ApiTest {
 
     static {
         DB.start(); // one database for the whole test run; the container is removed when the JVM ends
+    }
+
+    @org.springframework.boot.test.context.TestConfiguration
+    static class TestClock {
+        @org.springframework.context.annotation.Bean
+        @org.springframework.context.annotation.Primary
+        MutableClock mutableClock() {
+            return new MutableClock();
+        }
     }
 
     @DynamicPropertySource
