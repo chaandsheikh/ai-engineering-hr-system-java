@@ -16,7 +16,9 @@ public interface ConversationRepository extends JpaRepository<Conversation, UUID
     @Query("delete from Conversation c where c.horillaEmployeeId = :employeeId")
     int deleteAllOf(int employeeId);
 
+    /** Conversations that are old and have no message left. */
     @Modifying
-    @Query("delete from Conversation c where c.updatedAt < :cutoff")
-    int deleteOlderThan(Instant cutoff);
+    @Query("delete from Conversation c where c.updatedAt < :cutoff "
+            + "and not exists (select 1 from Message m where m.conversationId = c.id)")
+    int deleteEmptyOlderThan(Instant cutoff);
 }

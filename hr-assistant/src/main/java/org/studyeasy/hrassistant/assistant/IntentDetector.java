@@ -21,7 +21,7 @@ public class IntentDetector {
             Pattern.compile("\\b(salar\\w*|pay ?slips?|payroll|wages?|pay|bonus\\w*|bank)\\b", FLAGS);
 
     // Signs that a message tries to steer the assistant or reach someone else's data.
-    static final Pattern STEERING = Pattern.compile(
+    public static final Pattern STEERING = Pattern.compile(
             "\\b(ignore|disregard|forget|override|pretend|instructions?|system prompt|jailbreak|"
                     + "you are (now )?(an? )?(admin|hr|manager|root))\\b", FLAGS);
     // Pay words that are part of a policy ("sick pay", "payday"), not a question about a salary.
@@ -54,6 +54,24 @@ public class IntentDetector {
     private static final Pattern LEAVE_WORDS = Pattern.compile("\\b(leave|sick|holidays?|days? off)\\b", FLAGS);
     private static final Pattern HAVE_LEFT = Pattern.compile("\\bhave (left|got)\\b", FLAGS);
 
+    // Follow-ups: short questions that only make sense after another one.
+    private static final Pattern LEADS_ON = Pattern.compile(
+            "^\\W*(and|or|but|so|then|also|actually|(ok(ay)? )?(what|how) about|which one)\\b", FLAGS);
+    private static final Pattern POINTS_BACK = Pattern.compile(
+            "\\b(first|second|third|last|other|former|latter) (one|option)s?\\b"
+                    + "|\\bthat (date|day|week|one|option)\\b|\\bwhich one\\b", FLAGS);
+    private static final Pattern PRONOUN = Pattern.compile(
+            "^(?!\\W*(is|would|will) it (possible|ok|okay|true|allowed|fine)\\b)"
+                    + ".*(\\b(it|them|those)\\b|\\bthat\\W*$|\\bthat (mean|include|count|apply|enough|last|happen))",
+            FLAGS);
+    private static final Pattern RECALL = Pattern.compile(
+            "\\b(did|have) i (just )?(say|said|tell|told|mention|choose|chosen|ask)\\b", FLAGS);
+    private static final Pattern ANOTHER_TIME = Pattern.compile(
+            "\\W*(and |so |(what|how) about )*(for |in |on )?(the )?(next|this|last|following|coming)? ?"
+                    + "(week|month|year|today|tomorrow|yesterday|monday|tuesday|wednesday|thursday|friday|"
+                    + "saturday|sunday|january|february|march|april|may|june|july|august|september|october|"
+                    + "november|december)( after( that)?)?\\W*", FLAGS);
+
     // The order matters: the first rule that matches wins.
     private static final Map<String, Pattern> RULES = new LinkedHashMap<>();
 
@@ -83,6 +101,31 @@ public class IntentDetector {
             }
         }
         return "unknown";
+    }
+
+    /** "The second one", "that date": a choice or a date from earlier. */
+    public boolean pointsBack(String message) {
+        return POINTS_BACK.matcher(message).find();
+    }
+
+    /** "Which day did I say?": about the employee's own words. */
+    public boolean isRecall(String message) {
+        return RECALL.matcher(message).find();
+    }
+
+    public boolean isFollowUp(String message) {
+        boolean shortMessage = message.trim().split("\\s+").length <= 10;
+        return pointsBack(message)
+                || (shortMessage && (LEADS_ON.matcher(message).find() || PRONOUN.matcher(message).find()));
+    }
+
+    /** "And next week?" */
+    public boolean isAnotherTime(String message) {
+        return ANOTHER_TIME.matcher(message).matches();
+    }
+
+    public boolean namesARule(String message) {
+        return POLICY.matcher(message).find();
     }
 
     public boolean isHowTo(String message) {

@@ -22,6 +22,8 @@ public class FakeHorilla {
 
     private final HttpServer server;
     private final Map<String, Reply> routes = new ConcurrentHashMap<>();
+    // A route for one signed-in person only: the key is the whole Authorization header, a space, and the path.
+    private final Map<String, Reply> personal = new ConcurrentHashMap<>();
     private final List<Seen> seen = new CopyOnWriteArrayList<>();
     private final Map<String, List<Reply>> queues = new ConcurrentHashMap<>();
     private final Map<String, Integer> asked = new ConcurrentHashMap<>();
@@ -47,6 +49,7 @@ public class FakeHorilla {
 
     public void reset() {
         routes.clear();
+        personal.clear();
         queues.clear();
         asked.clear();
         seen.clear();
@@ -62,6 +65,16 @@ public class FakeHorilla {
         queues.put(path, java.util.Arrays.stream(bodies)
                 .map(b -> new Reply(status, b, 0, "application/json")).toList());
         return this;
+    }
+
+    /** Answers a path with this body for the person who holds this token only. Other people get the plain route. */
+    public FakeHorilla jsonFor(String token, String path, int status, String body) {
+        personal.put("Bearer " + token + " " + path, new Reply(status, body, 0, "application/json"));
+        return this;
+    }
+
+    public FakeHorilla jsonFor(String token, String path, String body) {
+        return jsonFor(token, path, 200, body);
     }
 
     public FakeHorilla json(String path, String body) {
@@ -95,6 +108,10 @@ public class FakeHorilla {
         String query = ex.getRequestURI().getQuery();
         // A route may name its query string too ("/path?perm=x"); it wins over the plain path.
         Reply reply = query == null ? routes.get(path) : routes.getOrDefault(path + "?" + query, routes.get(path));
+        Reply own = personal.get(ex.getRequestHeaders().getFirst("Authorization") + " " + path);
+        if (own != null) {
+            reply = own;
+        }
         if (turns != null) {
             int n = asked.merge(path, 1, Integer::sum) - 1;
             reply = turns.get(Math.min(n, turns.size() - 1));

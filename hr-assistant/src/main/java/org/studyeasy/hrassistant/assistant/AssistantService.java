@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service;
 import org.studyeasy.hrassistant.auth.CurrentUser;
 import org.studyeasy.hrassistant.claude.ClaudeAssistant;
 import org.studyeasy.hrassistant.claude.ClaudeAssistant.ClaudeFailure;
+import org.studyeasy.hrassistant.memory.Chat;
 
 /**
  * Answers one question, typed or spoken, as the verified user.
@@ -35,7 +36,19 @@ public class AssistantService {
     }
 
     public Answer answer(CurrentUser user, String message) {
+        return answer(user, message, null);
+    }
+
+    /**
+     * Every check before Claude looks at the message alone, never at the chat's text: nothing said earlier can talk
+     * the assistant into an answer it would refuse now.
+     */
+    public Answer answer(CurrentUser user, String message, Chat chat) {
         String intent = intents.detect(message);
+        if (chat != null && "team_leave".equals(chat.lastIntent()) && intents.isAnotherTime(message)) {
+            // "And next week?" about the team: asked of Horilla again, with the rights of now.
+            return rules.answer(user, "Who is on leave, " + message);
+        }
         if (intent.equals("refused_topic") || !claude.enabled() || guard.fastPath(message, intent, user)) {
             return rules.answer(user, message);
         }
@@ -50,7 +63,7 @@ public class AssistantService {
             return rules.answer(user, message);
         }
         try {
-            return claude.answer(user, message);
+            return claude.answer(user, message, chat);
         } catch (ClaudeFailure e) {
             log.warn("claude fallback to rules reason={}", e.getMessage());
             return rules.answer(user, message).withRoute("rules_fallback");

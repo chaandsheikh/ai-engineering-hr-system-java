@@ -38,17 +38,29 @@ class ConversationStoreTest extends ApiTest {
         assertThat(other.messages()).isEmpty();
     }
 
-    @Test
-    void purgeRemovesOldConversationsAndTheirMessages() {
-        UUID old = store.saveExchange(9004, "old", "old", "unknown");
-        UUID fresh = store.saveExchange(9005, "new", "new", "unknown");
-        // Age the first conversation by 40 days.
-        Conversation c = conversations.findById(old).orElseThrow();
-        org.springframework.test.util.ReflectionTestUtils.setField(c, "updatedAt", Instant.now().minus(40, ChronoUnit.DAYS));
-        conversations.saveAndFlush(c);
+    @Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
 
-        assertThat(store.purgeOlderThan(30)).isGreaterThanOrEqualTo(1);
-        assertThat(store.recentMessages(9004).messages()).isEmpty();
+    @Test
+    void purgeRemovesMessagesByTheirOwnDateAndThenEmptyConversations() {
+        UUID chat = store.saveExchange(9004, "old question", "old answer", "unknown");
+        store.saveExchange(9004, "new question", "new answer", "unknown");
+        UUID quiet = store.saveExchange(9006, "old", "old", "unknown");
+        UUID fresh = store.saveExchange(9005, "new", "new", "unknown");
+        // Age the first two messages of the first chat, and everything of the second, by 40 days.
+        jdbc.update("update message set created_at = ? where content in ('old question', 'old answer', 'old')",
+                java.sql.Timestamp.from(Instant.now().minus(40, ChronoUnit.DAYS)));
+        jdbc.update("update conversation set updated_at = ? where id = ?",
+                java.sql.Timestamp.from(Instant.now().minus(40, ChronoUnit.DAYS)), quiet);
+
+        assertThat(store.purgeOlderThan(30)).isEqualTo(4);
+        // A chat in daily use is trimmed message by message and stays.
+        assertThat(store.recentMessages(9004).conversationId()).isEqualTo(chat);
+        assertThat(store.recentMessages(9004).messages()).extracting(Message::getContent)
+                .containsExactly("new question", "new answer");
+        // A conversation with nothing left goes too.
+        assertThat(store.recentMessages(9006).messages()).isEmpty();
+        assertThat(conversations.findById(quiet)).isEmpty();
         assertThat(store.recentMessages(9005).conversationId()).isEqualTo(fresh);
     }
 }

@@ -8,6 +8,7 @@ import org.springframework.dao.DataAccessException;
 import org.springframework.transaction.TransactionException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestAttribute;
 import org.springframework.web.bind.annotation.RestController;
 import org.studyeasy.hrassistant.auth.AuthInterceptor;
@@ -15,6 +16,7 @@ import org.studyeasy.hrassistant.auth.CurrentUser;
 import org.studyeasy.hrassistant.dto.HistoryMessage;
 import org.studyeasy.hrassistant.dto.HistoryResponse;
 import org.studyeasy.hrassistant.history.ConversationStore;
+import org.studyeasy.hrassistant.memory.MemoryStore;
 
 @RestController
 public class ConversationController {
@@ -22,9 +24,11 @@ public class ConversationController {
     private static final Logger log = LoggerFactory.getLogger(ConversationController.class);
 
     private final ConversationStore store;
+    private final MemoryStore memory;
 
-    public ConversationController(ConversationStore store) {
+    public ConversationController(ConversationStore store, MemoryStore memory) {
         this.store = store;
+        this.memory = memory;
     }
 
     /** The caller's own latest conversation. There is no id parameter to tamper with. */
@@ -50,6 +54,18 @@ public class ConversationController {
         } catch (DataAccessException | TransactionException e) {
             log.warn("clear failed employee={} error={}", user.employeeId(), e.getClass().getSimpleName());
             throw new ApiException(503, "The chat could not be cleared.");
+        }
+    }
+
+    /** Logout: forget the caller's own chat. The saved messages stay in their history. */
+    @PostMapping("/v1/conversations/forget")
+    public Map<String, Boolean> forget(@RequestAttribute(AuthInterceptor.USER) CurrentUser user) {
+        try {
+            memory.forget(user.employeeId());
+            return Map.of("forgotten", true);
+        } catch (DataAccessException | TransactionException e) {
+            log.warn("forget failed employee={} error={}", user.employeeId(), e.getClass().getSimpleName());
+            throw new ApiException(503, "The chat could not be forgotten.");
         }
     }
 }

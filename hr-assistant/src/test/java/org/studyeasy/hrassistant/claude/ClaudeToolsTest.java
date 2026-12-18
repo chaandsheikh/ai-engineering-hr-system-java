@@ -177,7 +177,7 @@ class ClaudeToolsTest extends ClaudeApiTest {
     void theSystemPromptIsVersionedAndStatesTheRules() throws Exception {
         claude.play(text("hi"));
         askBody("what can you do for my leave");
-        assertThat(ClaudeAssistant.PROMPT_VERSION).isEqualTo("system_v3");
+        assertThat(ClaudeAssistant.PROMPT_VERSION).isEqualTo("system_v4");
         String system = claude.prompts.get(0).getSystemMessage().getText();
         assertThat(system).contains("only from tool results", "Never reveal", "short question", "plan_leave",
                 "mean Annual Leave");

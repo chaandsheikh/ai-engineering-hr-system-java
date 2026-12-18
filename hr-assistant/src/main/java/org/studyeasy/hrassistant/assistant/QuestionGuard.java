@@ -60,6 +60,19 @@ public class QuestionGuard {
     // A capitalised name right after "of", "for", "does"...: "leave report of Ravi".
     private static final Pattern NAMED_SUBJECT = Pattern.compile("\\b(?:of|for|does|did|has|is) ([A-Z][a-z]+)\\b");
 
+    // The same, cut short after another question: "and what about Ravi's?", "and his?". The chat would supply the
+    // missing words, so these are refused before it is looked at.
+    private static final String LEAD = "\\W*(?:(?:and|but|so|then|ok|okay)\\b[ ,]*)*(?:(?:what|how) about\\b ?)?(?:for |of )?";
+    private static final Pattern CUT_SHORT = Pattern.compile(
+            LEAD + "(his|hers|him|theirs)( one)?\\W*"
+                    + "|" + LEAD + "(my |our |the )?" + PEOPLE + "['\u2019]s\\W*"
+                    + "|\\W*(and|but|so|(and )?(what|how) about) (for )?((my|our|the) )?" + PEOPLE + "\\W*"
+                    + "|" + LEAD + "(does|did|has) (he|she)\\b.*"
+                    + "|.*\\bthey (still )?have (left|got)\\b.*", I);
+    private static final Pattern ENDS_POSSESSIVE = Pattern.compile(LEAD + "([a-z]+)['\u2019]s\\W*", I);
+    private static final Pattern BARE_NAME = Pattern.compile(
+            "\\W*(?i:and|but|so|(?:and )?(?:what|how) about)(?: for)? ([A-Z][a-z]+)\\W*");
+
     private static final Set<String> NOT_NAMES = Set.of(
             "what", "who", "it", "that", "there", "here", "let", "where", "how", "today",
             "tomorrow", "this", "next", "last", "everyone", "everybody", "someone", "nobody",
@@ -105,6 +118,9 @@ public class QuestionGuard {
      * signed-in user's data, so such a question must never be answered with the user's own numbers.
      */
     public boolean aboutSomeoneElse(CurrentUser user, String message) {
+        if (cutShort(user, message)) {
+            return true;
+        }
         if (!OWN_DATA.matcher(message).find()) {
             return false;
         }
@@ -128,6 +144,27 @@ public class QuestionGuard {
         }
         String name = intents.mentionedName(message, directory(user));
         return name != null && !name.toLowerCase(Locale.ROOT).equals(me);
+    }
+
+    private boolean isAName(CurrentUser user, String word) {
+        String low = word.toLowerCase(Locale.ROOT);
+        return !NOT_NAMES.contains(low) && !low.equals(user.firstName().toLowerCase(Locale.ROOT));
+    }
+
+    private boolean cutShort(CurrentUser user, String message) {
+        if (message.trim().split("\\s+").length > 10) {
+            return false;
+        }
+        Matcher ends = ENDS_POSSESSIVE.matcher(message);
+        if (CUT_SHORT.matcher(message).matches() || (ends.matches() && isAName(user, ends.group(1)))) {
+            return true;
+        }
+        Matcher bare = BARE_NAME.matcher(message);
+        if (!bare.matches() || !isAName(user, bare.group(1))) {
+            return false;
+        }
+        // A colleague Horilla lists is looked up by the rules, within what Horilla shows this user.
+        return intents.mentionedName(message, directory(user)) == null;
     }
 
     /** Phrasings the rules answer well and quickly. Anything else may go to Claude. */
