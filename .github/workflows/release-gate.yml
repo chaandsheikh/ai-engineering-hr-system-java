@@ -1,5 +1,10 @@
 # Every pull request to main is tested like an employee would test it. Red: the change may not be merged.
 # See independent-evaluator/README.md.
+#
+# This repository has no ANTHROPIC_API_KEY secret (the owner has not added one). Without it the job asks no question
+# and ends GREEN with a notice "NOT RUN: no key". That green tick is not a SHIP: nothing was tested. The evaluator's
+# own tests still run when the evaluator changed, because they need no key. Do not make this check required on
+# main (github/ruleset-main.json) before the secret exists, or every pull request passes untested.
 name: release-gate
 
 on:
@@ -33,6 +38,27 @@ jobs:
           fetch-depth: 2
           persist-credentials: false
 
+      # The secret is read into an environment variable and only tested for being empty: nothing prints it.
+      # A pull request from somebody else's copy has no secret either, so it ends the same way.
+      - name: Is there a Claude key?
+        id: key
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "present=yes" >> "$GITHUB_OUTPUT"
+            exit
+          fi
+          echo "present=no" >> "$GITHUB_OUTPUT"
+          echo "::notice title=release-gate NOT RUN::No ANTHROPIC_API_KEY secret in this repository, so no question was asked. This is not a SHIP."
+          {
+            echo "## release-gate: NOT RUN (no key)"
+            echo
+            echo "No \`ANTHROPIC_API_KEY\` secret is available to this run, so the test copy was not started and no question"
+            echo "was asked. **This green tick is not a SHIP: nothing was tested.** Add the secret at Settings, Secrets and"
+            echo "variables, Actions, or run \`quick\` on your own PC (independent-evaluator/README.md)."
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - name: What has to be tested
         id: what
         env:
@@ -62,16 +88,15 @@ jobs:
           version: "0.13.10"
           enable-cache: false
 
-      # A pull request from somebody else's copy has no key: this step fails, and the check stays red.
       - name: Start the test copy
-        if: steps.what.outputs.command
+        if: steps.what.outputs.command && steps.key.outputs.present == 'yes'
         working-directory: independent-evaluator
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: uv run --frozen python -m evaluator reset
 
       - name: Ask the questions
-        if: steps.what.outputs.command
+        if: steps.what.outputs.command && steps.key.outputs.present == 'yes'
         working-directory: independent-evaluator
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -81,7 +106,7 @@ jobs:
         run: uv run --frozen python -m evaluator "$COMMAND"
 
       - name: Show the scorecard
-        if: always() && steps.what.outputs.command
+        if: always() && steps.what.outputs.command && steps.key.outputs.present == 'yes'
         run: |
           if ! cat independent-evaluator/runs/*/scorecard.md >> "$GITHUB_STEP_SUMMARY" 2> /dev/null; then
             echo "## Decision: STOP (incomplete run, no score)" >> "$GITHUB_STEP_SUMMARY"
