@@ -17,3 +17,7 @@ separate repository would need a token to start the check and report back, which
 
 **What it costs.** One pull request can change the assistant and the evaluator together. The gate still marks it with
 main's evaluator, so a lowered limit only counts for the *next* pull request: read changes to this folder with care.
+
+**Added for the Java repository.** The evaluator is still Python, although this assistant is Java. That is the point:
+it shares no language, library or code with the assistant, so a mistake cannot hide in both. Its first commit here is
+the Python repo's evaluator unchanged, and the next shows what pointing it at the Java assistant took.

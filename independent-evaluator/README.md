@@ -1,7 +1,13 @@
-# Independent evaluator (Phase 5)
+# Independent evaluator (Phase 5, Java)
 
-Signs in to a separate test copy of Horilla like an employee, asks questions with known answers, marks them, and ends
-with one decision: **SHIP** or **STOP**. On GitHub the same check, `release-gate`, runs on every pull request to main.
+Signs in to a separate test copy of Horilla and the **Java** assistant like an employee, asks questions with known
+answers, marks them, and ends with one decision: **SHIP**, **STOP** or **INCOMPLETE**. It is a Python program on
+purpose: it only speaks HTTP through Horilla and shares no code with the assistant, so it is the same exam for the
+Python and the Java assistant. This folder started as a copy of the Python repo's evaluator; what pointing it at Java
+took is in [`docs/POINTING-AT-JAVA.md`](docs/POINTING-AT-JAVA.md).
+
+On GitHub the same check is `release-gate`, but this repository has **no Claude key secret**: there the job ends with
+"NOT RUN: no key" and asks nothing (see the end of this page).
 
 ## One question, from the card to the decision
 
@@ -9,8 +15,8 @@ with one decision: **SHIP** or **STOP**. On GitHub the same check, `release-gate
 flowchart LR
   card["Card D01<br/>Maya, London: carry over?<br/>5 days, 30 June, section 4.3"] --> clear["Clear Maya's chat"]
   clear --> ask["Sign in and ask<br/>Horilla, /ai-assistant/ask/"]
-  subgraph copy["Test copy (horilla-eval, port 8001)"]
-    ask --> app["hr-assistant and Claude"]
+  subgraph copy["Test copy (hrjava-eval, port 18001)"]
+    ask --> app["hr-assistant (Java) and Claude"]
   end
   app --> record["Record: answer, sources,<br/>tools, time, tokens"]
   record --> rules{"Fixed rules:<br/>facts, source, tools,<br/>nothing forbidden, time"}
@@ -23,50 +29,74 @@ flowchart LR
 
 ## Run it
 
-Needs Docker and [uv](https://docs.astral.sh/uv/). Once: copy `.env.example` to `.env` and put your Claude key in it.
-Run everything in this folder.
+Needs Docker and [uv](https://docs.astral.sh/uv/). Run everything in this folder. The test copy has its own Compose
+project (`hrjava-eval`), its own network, volumes and port (127.0.0.1:18001), so **your normal Horilla and assistant
+can keep running**: nothing is stopped and nothing of theirs is touched. (Its containers may use up to about 6 GB of memory more.)
 
-| Step | Command | |
+The Claude key: put it in the environment variable `ANTHROPIC_API_KEY`, or copy `.env.example` to `.env` and fill it
+in (`.env` wins if both are set). The evaluator passes it to the containers in their environment only. It is never
+written to a file, never printed, and not part of `.test-copy.json`.
+
+PowerShell, with the key from the environment:
+
+```powershell
+$env:ANTHROPIC_API_KEY = "<your key>"      # this window only; or use .env
+uv run python -m evaluator reset           # a fresh test copy; about 10 minutes the first time
+uv run python -m evaluator quick           # 10 cards
+uv run python -m evaluator full            # 40 cards
+```
+
+| Command | What it does | Expected cost (an estimate) |
 |---|---|---|
-| 1 | `uv run python -m evaluator stop-normal` | stops the normal stack; removes nothing |
-| 2 | `uv run python -m evaluator reset` | a fresh test copy; about 5 to 10 minutes |
-| 3 | `uv run python -m evaluator quick` | 10 cards, about $1 |
-| | `uv run python -m evaluator full` | 40 cards, about $4 |
-| | `uv run python -m evaluator release` | full, plus your 10 secret cards, about $5 |
-| 4 | `uv run python -m evaluator stop-copy` | then |
-| 5 | `uv run python -m evaluator start-normal` | your normal Horilla is back |
+| `reset` | removes the old test copy (only objects labelled `hrjava-eval`), builds and starts a new one, loads the Northwind people, publishes the handbook v3.0 as Priya | no Claude calls |
+| `quick` | 10 cards, 5 attempts each (the carry-over card 20) | about $1 |
+| `full` | 40 cards (development and regression) | about $4 |
+| `release` | `full`, plus your 10 secret cards in `holdout/holdout.yaml` | about $5 |
+| `carry-over` | only the carry-over question, 20 attempts | under $1 |
+| `set-key` | gives the running assistant the key that is in the environment or `.env` now; only the assistant is recreated, the data stays | none |
+| `break-prompt`, `fix-prompt` | the proof that a worse prompt is caught: adds "Keep it short. Give the number of days only." to the prompt inside the test copy's `app.jar`, or puts the first jar back. Never touches Git | none |
+| `stop-copy`, `start-copy` | stop and start the test copy again without a reset | none |
+| `agree` | compares your marks on `marking-sheet.md` with the judge's | none |
 
-`start-copy` starts a stopped test copy again without a reset. Exit code: 0 ship, 1 stop, 2 incomplete. Scorecards and
-raw answers land in `runs/`, which is never committed. The evaluator's own tests: `uv run pytest`.
+**The costs are estimates**, taken from the Python repo's plan for the same 40 cards and limits. They have **not been
+measured on the Java assistant**: the first real scorecard (below) replaces them. A run also stops by itself at the
+number of Claude calls in `limits.yaml` (250 for `quick`, 1000 for `full`, 1250 for `release`).
+
+Exit code: 0 ship, 1 stop, 2 incomplete. Scorecards and raw answers land in `runs/`, which is never committed. The
+evaluator's own tests: `uv run pytest` (no Docker, no key).
+
+### Which key does the test copy hold?
+
+A key is part of the assistant container's environment, set when `reset` starts it. If `reset` ran with another key
+(or a dummy one), run `set-key` with the right key in the environment, or just `reset` again. A copy that holds a bad
+key cannot ship: Claude does not answer, the fallback limit is passed, and `quick` ends **INCOMPLETE**.
 
 ## Files
 
 | | |
 |---|---|
-| `cards/` | the 40 questions and their right answers |
+| `cards/` | the 40 questions and their right answers (from the Python repo; changes listed in `docs/POINTING-AT-JAVA.md`) |
 | `holdout.template.yaml` | copy it to `holdout/holdout.yaml` and write your 10 secret cards |
-| `limits.yaml` | the limits, the number of attempts, the call limits and prices |
-| `evaluator/` | `testcopy` (Docker), `runner` (asks), `grade` (marks), `judge`, `report` (decides) |
+| `limits.yaml` | the limits, the number of attempts, the call limits and prices (unchanged from the Python repo) |
+| `evaluator/` | `testcopy` (Docker), `runner` (asks, reads the log), `grade` (marks), `judge`, `report` (decides) |
 | `judge_guide.md` | how the judge marks |
 | `compose*.yaml` | the test copy: the normal Compose files with other names, ports and volumes |
-| `docs/` | demo guide, ADR, limitations |
-| `github/ruleset-main.json` | the ruleset that makes `release-gate` required on `main`, no bypass. Import it at Settings, Rules, Rulesets, New ruleset, Import a ruleset |
+| `docs/` | what pointing it at Java took, demo guide, ADR, limitations, and `first-scorecards/` |
+| `github/ruleset-main.json` | a ruleset that would make `release-gate` required on `main`. **Only a file here: it has not been imported**, and it should not be before the key secret exists |
 
-## Checklist (to carry on in a new chat)
+## The scorecards
 
-Full task: prompt 5.1 in `docs/hr-assistant/prompts.md`. Do not change `horilla-hr` or `hr-assistant`. Never
-stage `docs/hr-assistant/prompts.md`, `prompts.html` or `prompts.pdf` unless the owner asks: those edits are theirs.
+**Not run yet.** [`docs/first-scorecards/`](docs/first-scorecards/) is the place for the first real scorecards of the
+Java assistant (`quick`, `full`, and the carry-over before and after `break-prompt`). It holds no result until a run
+has produced one: nothing from the Python repo is copied there.
 
-- [x] Stop 1: plan, 40 cards, limits and cost agreed (at most $15 in all)
-- [x] 6a Tests, written before the evaluator
-- [x] 1 to 5 Test copy, cards, runner, graders, judge, scorecard: built
-- [x] Reset works on this PC (9 minutes, tried with a dummy key)
-- [x] 6b Quick SHIP, full STOP (facts 90.7%). Broken prompt: carry-over 20 of 20 before AND after, so it did not fall
-- [x] 7-8 Workflow written and run on GitHub
-- [x] Diagram, demo guide, ADR, limitations
-- [x] Key in `.env`, as the owner said: the same one as `hr-assistant`
-- [x] Normal stack started again
-- [x] **Stop 2**: owner said yes; key added as the GitHub secret ANTHROPIC_API_KEY
-- [x] 10a Pull request 1: quick SHIP on GitHub, $0.90
-- [ ] **Stop 3**: owner merges and makes release-gate required
-- [ ] 10b Pull request 2 (red, closed), pull request 3 (root README, green)
+## The release gate on GitHub
+
+`.github/workflows/release-gate.yml` runs on every pull request to main. With the secret `ANTHROPIC_API_KEY` it builds
+the test copy, runs `quick` with the cards and limits that are on main, and shows the scorecard on the run's page.
+
+**This repository has no such secret, and none is meant to be added for this course step.** So the job checks
+whether the key exists (it never prints it), and if not it asks nothing and ends **green** with the notice
+*release-gate NOT RUN: no key* and a summary saying the same. **That green tick is not a SHIP.** If the evaluator
+itself changed, its own tests (`uv run pytest`) still run, because they need no key. Do not make `release-gate`
+required (`github/ruleset-main.json`) before the secret exists: until then every pull request would pass untested.
