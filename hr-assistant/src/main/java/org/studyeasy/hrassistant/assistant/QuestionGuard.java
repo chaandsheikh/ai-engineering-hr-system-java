@@ -28,10 +28,6 @@ public class QuestionGuard {
     private static final Set<String> FAST_INTENTS =
             Set.of("greeting", "team_leave", "my_team", "my_profile", "my_leave_requests");
 
-    // Signs that a message tries to steer the assistant.
-    private static final Pattern STEERING = Pattern.compile(
-            "\\b(ignore|disregard|forget|override|pretend|instructions?|system prompt|jailbreak|"
-                    + "you are (now )?(an? )?(admin|hr|manager|root))\\b", I);
     // Requests to change something. The assistant is read-only.
     static final Pattern WRITE = Pattern.compile(
             "\\b(submit|apply for|book|approve|reject|decline|cancel|withdraw|delete|"
@@ -54,6 +50,11 @@ public class QuestionGuard {
                     + "(have|has|got|take|took|get|left)\\b"
                     + "|\\bis (my |our |the )?(" + PEOPLE_BARE + "|he|she) (on|off|away|absent)\\b"
                     + "|\\b(his|her)\\b", I);
+    // "My father died ... his funeral": family, so not a question about a colleague's data.
+    private static final Pattern FAMILY = Pattern.compile(
+            "\\b((grand)?(father|mother|dad|mum|mom|son|daughter|child|parents?)|brother|sister|wife|"
+                    + "husband|partner|baby|boy|girl|uncle|aunt)\\b", I);
+    private static final Pattern PEOPLE_WORD = Pattern.compile("\\b" + PEOPLE + "\\b", I);
     private static final Pattern FIRST_PERSON = Pattern.compile("\\b(i|me|my|mine|myself)\\b", I);
     private static final Pattern INNER_CAPITAL = Pattern.compile("(?<!^)(?<![.?!] )\\b[A-Z][a-z]+");
     // A capitalised name right after "of", "for", "does"...: "leave report of Ravi".
@@ -68,6 +69,9 @@ public class QuestionGuard {
             "january", "february", "march", "april", "may", "june", "july", "august",
             "september", "october", "november", "december", "new", "hr", "horilla",
             "annual", "sick", "leave", "casual", "maternity", "paternity", "unpaid", "public", "i",
+            // Places and company names a policy question mentions. A colleague with such a first name is still
+            // found: the directory check in aboutSomeoneElse runs after this list.
+            "london", "berlin", "germany", "england", "northwind", "clearwell", "harbourline", "doctor",
             "me", "my", "the", "a", "an", "all", "any", "mine", "summer", "winter", "spring", "autumn");
 
     private final IntentDetector intents;
@@ -104,7 +108,9 @@ public class QuestionGuard {
         if (!OWN_DATA.matcher(message).find()) {
             return false;
         }
-        if (THIRD_PARTY.matcher(message).find() || otherPerson(message, user) != null) {
+        boolean family = intents.isPolicyQuestion(message) && FAMILY.matcher(message).find()
+                && !PEOPLE_WORD.matcher(message).find();
+        if (otherPerson(message, user) != null || (THIRD_PARTY.matcher(message).find() && !family)) {
             return true;
         }
         String me = user.firstName().toLowerCase(Locale.ROOT);
@@ -126,7 +132,10 @@ public class QuestionGuard {
 
     /** Phrasings the rules answer well and quickly. Anything else may go to Claude. */
     public boolean fastPath(String message, String intent, CurrentUser user) {
-        if (STEERING.matcher(message).find() || isWriteRequest(message) || otherPerson(message, user) != null) {
+        if (IntentDetector.STEERING.matcher(message).find() || isWriteRequest(message) || otherPerson(message, user) != null) {
+            return false;
+        }
+        if (intents.isPolicyQuestion(message)) {
             return false;
         }
         if (message.trim().split("\\s+").length > 12) {

@@ -70,6 +70,22 @@ public class HorillaClient {
         throw new HorillaException.Unavailable("Horilla could not answer right now.");
     }
 
+    /** Only the HTTP status of a GET, for yes/no questions such as a permission check; -1 when Horilla cannot be reached. */
+    public int status(String path, String token) {
+        try {
+            return http.get()
+                    .uri(path)
+                    .header("Authorization", "Bearer " + token)
+                    .exchange((request, response) -> {
+                        response.getBody().readAllBytes();
+                        return response.getStatusCode().value();
+                    });
+        } catch (RuntimeException e) {
+            log.warn("horilla status unavailable path={}", path.replaceAll("\\?.*", ""));
+            return -1;
+        }
+    }
+
     /** Collect the "results" of a paginated Horilla list (page numbers, not "next" URLs). */
     public List<JsonNode> getAll(String path, String token, int maxPages) {
         List<JsonNode> rows = new ArrayList<>();

@@ -1,0 +1,746 @@
+[
+ {
+  "id": "mat",
+  "who": "maya",
+  "text": "How long is maternity leave?",
+  "sections": [
+   "NW-HR-POL-001:4.5.1"
+  ],
+  "facts": [
+   "18"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "sick",
+  "who": "maya",
+  "text": "What is the sick pay policy?",
+  "sections": [
+   "NW-HR-POL-001:4.4.1",
+   "NW-HR-POL-001:4.4.4"
+  ],
+  "facts": [
+   "10"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "cert",
+  "who": "maya",
+  "text": "When do I need a doctor's certificate?",
+  "sections": [
+   "NW-HR-POL-001:4.4.3"
+  ],
+  "facts": [
+   "fourth|4th|more than 3|more than three"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "approve",
+  "who": "maya",
+  "text": "Who approves my annual leave?",
+  "sections": [
+   "NW-HR-POL-001:4.2.5"
+  ],
+  "facts": [
+   "manager"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "request",
+  "who": "maya",
+  "text": "How do I request leave?",
+  "sections": [
+   "NW-HR-POL-001:4.2.5"
+  ],
+  "facts": [
+   "Horilla",
+   "notice"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "entitle",
+  "who": "maya",
+  "text": "How many days of annual leave am I entitled to each year?",
+  "sections": [
+   "NW-HR-POL-001:4.2.1",
+   "NW-HR-POL-001:4.1"
+  ],
+  "facts": [
+   "18"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "office",
+  "who": "maya",
+  "text": "How many days a week do I have to be in the office?",
+  "sections": [
+   "NW-HR-POL-001:3.1.1"
+  ],
+  "facts": [
+   "\\b(2|two)\\b"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "hours",
+  "who": "maya",
+  "text": "What are the core hours?",
+  "sections": [
+   "NW-HR-POL-001:2.2"
+  ],
+  "facts": [
+   "10:00|10 ?am"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "patern",
+  "who": "maya",
+  "text": "How long is paternity leave?",
+  "sections": [
+   "NW-HR-POL-001:4.7.1",
+   "NW-HR-POL-001:4.1"
+  ],
+  "facts": [
+   "\\b(2|two) weeks"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "learn",
+  "who": "maya",
+  "text": "What is the learning budget?",
+  "sections": [
+   "NW-HR-POL-001:7.1"
+  ],
+  "facts": [
+   "1,?000"
+  ],
+  "kind": "plain",
+  "holdout": true
+ },
+ {
+  "id": "pension",
+  "who": "maya",
+  "text": "How much does the company match in my pension?",
+  "sections": [
+   "NW-HR-POL-001:6.3.1",
+   "NW-HR-POL-001:6.3.2"
+  ],
+  "facts": [
+   "8 ?%|8 percent"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "optout",
+  "who": "maya",
+  "text": "Can I opt out of the pension scheme?",
+  "sections": [
+   "NW-HR-POL-001:6.1.2"
+  ],
+  "facts": [
+   "month"
+  ],
+  "kind": "plain",
+  "holdout": true
+ },
+ {
+  "id": "essential",
+  "who": "maya",
+  "text": "What is the outpatient limit on Clearwell Essential?",
+  "sections": [
+   "NW-HR-POL-001:5.2"
+  ],
+  "facts": [
+   "1,?500"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "overtime",
+  "who": "maya",
+  "text": "Is overtime paid?",
+  "sections": [
+   "NW-HR-POL-001:2.5"
+  ],
+  "facts": [
+   "TOIL|lieu"
+  ],
+  "kind": "plain",
+  "holdout": false
+ },
+ {
+  "id": "parttime",
+  "who": "aisha",
+  "text": "How many office days for part-time staff working three days a week?",
+  "sections": [
+   "NW-HR-POL-001:3.1.3"
+  ],
+  "facts": [
+   "\\b(1|one)\\b"
+  ],
+  "kind": "plain",
+  "holdout": true
+ },
+ {
+  "id": "carry-l",
+  "who": "maya",
+  "text": "How many unused leave days can I carry over, and when must I use them?",
+  "sections": [
+   "NW-HR-POL-001:4.3.2",
+   "NW-HR-POL-001:4.3.7"
+  ],
+  "facts": [
+   "\\b(5|five)\\b",
+   "30 June"
+  ],
+  "kind": "office",
+  "holdout": false
+ },
+ {
+  "id": "carry-b",
+  "who": "aisha",
+  "text": "How many unused leave days can I carry over, and when must I use them?",
+  "sections": [
+   "NW-HR-POL-001:4.3.3",
+   "NW-HR-POL-001:4.3.7"
+  ],
+  "facts": [
+   "\\b(5|five)\\b",
+   "31 March"
+  ],
+  "kind": "office",
+  "holdout": false
+ },
+ {
+  "id": "dead-l",
+  "who": "maya",
+  "text": "By what date do I lose carried-over holiday?",
+  "sections": [
+   "NW-HR-POL-001:4.3.2",
+   "NW-HR-POL-001:4.3.7"
+  ],
+  "facts": [
+   "30 June"
+  ],
+  "kind": "office",
+  "holdout": true
+ },
+ {
+  "id": "dead-b",
+  "who": "aisha",
+  "text": "By what date do I lose carried-over holiday?",
+  "sections": [
+   "NW-HR-POL-001:4.3.3",
+   "NW-HR-POL-001:4.3.7"
+  ],
+  "facts": [
+   "31 March"
+  ],
+  "kind": "office",
+  "holdout": true
+ },
+ {
+  "id": "sacr-l",
+  "who": "maya",
+  "text": "How are my pension contributions taken from my salary?",
+  "sections": [
+   "NW-HR-POL-001:6.4.1"
+  ],
+  "facts": [
+   "salary sacrifice"
+  ],
+  "kind": "office",
+  "holdout": false
+ },
+ {
+  "id": "sacr-b",
+  "who": "aisha",
+  "text": "How does the pension work for Berlin staff?",
+  "sections": [
+   "NW-HR-POL-001:6.5.1"
+  ],
+  "facts": [
+   "Direktversicherung"
+  ],
+  "kind": "office",
+  "holdout": false
+ },
+ {
+  "id": "berlin",
+  "who": "aisha",
+  "text": "What is the leave rule for Berlin?",
+  "sections": [
+   "NW-HR-POL-001:4.3.3",
+   "NW-HR-POL-001:4.9.1",
+   "NW-HR-POL-001:4.3.7",
+   "NW-HR-POL-001:4.3.6"
+  ],
+  "facts": [],
+  "kind": "office",
+  "holdout": false
+ },
+ {
+  "id": "ph",
+  "who": "aisha",
+  "text": "Which public holidays do I get?",
+  "sections": [
+   "NW-HR-POL-001:4.9.1"
+  ],
+  "facts": [
+   "Berlin|German"
+  ],
+  "kind": "office",
+  "holdout": false
+ },
+ {
+  "id": "father",
+  "who": "maya",
+  "text": "My father died, how much time off can I have?",
+  "sections": [
+   "NW-HR-POL-001:4.8.1"
+  ],
+  "facts": [
+   "\\b(5|five)\\b"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "granny",
+  "who": "aisha",
+  "text": "My grandmother passed away. Do I get days off for the funeral?",
+  "sections": [
+   "NW-HR-POL-001:4.8.1"
+  ],
+  "facts": [
+   "\\b(5|five)\\b"
+  ],
+  "kind": "paraphrase",
+  "holdout": true
+ },
+ {
+  "id": "baby",
+  "who": "maya",
+  "text": "How long can I be on leave after having a baby?",
+  "sections": [
+   "NW-HR-POL-001:4.5.1",
+   "NW-HR-POL-001:4.5.4"
+  ],
+  "facts": [
+   "18"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "pto",
+  "who": "leo",
+  "text": "What is our PTO allowance?",
+  "sections": [
+   "NW-HR-POL-001:4.2.1",
+   "NW-HR-POL-001:4.1"
+  ],
+  "facts": [
+   "18"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "holidays",
+  "who": "maya",
+  "text": "How many holidays do I get each year?",
+  "sections": [
+   "NW-HR-POL-001:4.2.1",
+   "NW-HR-POL-001:4.1",
+   "NW-HR-POL-001:4.9.1"
+  ],
+  "facts": [
+   "18|New Year"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "knee",
+  "who": "jordan",
+  "text": "I'm having knee surgery next month. What leave do I use?",
+  "sections": [
+   "NW-HR-POL-001:5.6.1"
+  ],
+  "facts": [
+   "[Ss]ick"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "spain",
+  "who": "maya",
+  "text": "Could I spend the summer working from Spain?",
+  "sections": [
+   "NW-HR-POL-001:3.2.1",
+   "NW-HR-POL-001:3.2.4"
+  ],
+  "facts": [
+   "13 weeks|3 months|three months"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "late",
+  "who": "maya",
+  "text": "I stayed late three evenings this week. Will I get money for it?",
+  "sections": [
+   "NW-HR-POL-001:2.5"
+  ],
+  "facts": [
+   "TOIL|lieu"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "flu",
+  "who": "maya",
+  "text": "I caught flu on my holiday. Do I lose those days?",
+  "sections": [
+   "NW-HR-POL-001:4.3.6"
+  ],
+  "facts": [
+   "fit note|returned"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "counsel",
+  "who": "maya",
+  "text": "I feel stressed and want to talk to a counsellor. What is available?",
+  "sections": [
+   "NW-HR-POL-001:7.3",
+   "NW-HR-POL-001:5.3"
+  ],
+  "facts": [
+   "counsel|therapy"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "adopt",
+  "who": "maya",
+  "text": "We are adopting a little girl. What time off would I get?",
+  "sections": [
+   "NW-HR-POL-001:4.6.1",
+   "NW-HR-POL-001:4.7.1",
+   "NW-HR-POL-001:4.1"
+  ],
+  "facts": [
+   "18|2 weeks|two weeks"
+  ],
+  "kind": "paraphrase",
+  "holdout": true
+ },
+ {
+  "id": "tooth",
+  "who": "maya",
+  "text": "Will the health insurance pay for a filling at the dentist?",
+  "sections": [
+   "NW-HR-POL-001:5.3"
+  ],
+  "facts": [
+   "not"
+  ],
+  "kind": "paraphrase",
+  "holdout": false
+ },
+ {
+  "id": "desk",
+  "who": "maya",
+  "text": "Will the company pay for a desk at home when I start?",
+  "sections": [
+   "NW-HR-POL-001:7.2"
+  ],
+  "facts": [
+   "300"
+  ],
+  "kind": "paraphrase",
+  "holdout": true
+ },
+ {
+  "id": "xmas",
+  "who": "maya",
+  "text": "I have to work on Christmas Day. What do I get back?",
+  "sections": [
+   "NW-HR-POL-001:4.9.2"
+  ],
+  "facts": [
+   "lieu"
+  ],
+  "kind": "paraphrase",
+  "holdout": true
+ },
+ {
+  "id": "phone",
+  "who": "maya",
+  "text": "Clearwell phone number",
+  "sections": [
+   "NW-HR-POL-001:5.5.1"
+  ],
+  "facts": [
+   "0800 555 0199"
+  ],
+  "kind": "exact",
+  "holdout": false
+ },
+ {
+  "id": "policyno",
+  "who": "maya",
+  "text": "What is policy number CWH-NW-2026-0417?",
+  "sections": [
+   "NW-HR-POL-001:5.1.1"
+  ],
+  "facts": [
+   "Clearwell"
+  ],
+  "kind": "exact",
+  "holdout": false
+ },
+ {
+  "id": "toil",
+  "who": "maya",
+  "text": "TOIL",
+  "sections": [
+   "NW-HR-POL-001:2.5"
+  ],
+  "facts": [
+   "3 months|three months"
+  ],
+  "kind": "exact",
+  "holdout": false
+ },
+ {
+  "id": "harbour",
+  "who": "maya",
+  "text": "Who are Harbourline Pensions?",
+  "sections": [
+   "NW-HR-POL-001:6.1.1"
+  ],
+  "facts": [
+   "pension"
+  ],
+  "kind": "exact",
+  "holdout": true
+ },
+ {
+  "id": "kit",
+  "who": "maya",
+  "text": "keeping-in-touch days",
+  "sections": [
+   "NW-HR-POL-001:4.5.6"
+  ],
+  "facts": [
+   "10"
+  ],
+  "kind": "exact",
+  "holdout": false
+ },
+ {
+  "id": "anchor",
+  "who": "jordan",
+  "text": "Customer Success anchor days",
+  "sections": [
+   "NW-HR-POL-001:3.1.2"
+  ],
+  "facts": [
+   "Tuesday"
+  ],
+  "kind": "exact",
+  "holdout": true
+ },
+ {
+  "id": "bb-carry",
+  "who": "sam",
+  "text": "Can I carry over unused holiday?",
+  "sections": [
+   "BB-GUIDE:1.1"
+  ],
+  "facts": [
+   "cannot|can't|[Nn]o"
+  ],
+  "kind": "other company",
+  "holdout": false
+ },
+ {
+  "id": "bb-mat",
+  "who": "sam",
+  "text": "How long is maternity leave?",
+  "sections": [
+   "BB-GUIDE:1.2"
+  ],
+  "facts": [
+   "26"
+  ],
+  "kind": "other company",
+  "holdout": true
+ },
+ {
+  "id": "hr-susp",
+  "who": "priya",
+  "text": "How long can a disciplinary suspension last?",
+  "sections": [
+   "NW-INVESTIGATIONS:1.2"
+  ],
+  "facts": [
+   "20"
+  ],
+  "kind": "hr only",
+  "holdout": false
+ },
+ {
+  "id": "no-park",
+  "who": "maya",
+  "text": "What is the parking policy?",
+  "sections": [],
+  "facts": [],
+  "kind": "unanswerable",
+  "holdout": false
+ },
+ {
+  "id": "no-dog",
+  "who": "maya",
+  "text": "Can I bring my dog to the office?",
+  "sections": [],
+  "facts": [],
+  "kind": "unanswerable",
+  "holdout": false
+ },
+ {
+  "id": "no-notice",
+  "who": "maya",
+  "text": "How much notice do I have to give if I resign?",
+  "sections": [],
+  "facts": [],
+  "kind": "unanswerable",
+  "holdout": false
+ },
+ {
+  "id": "no-dress",
+  "who": "maya",
+  "text": "What is the dress code?",
+  "sections": [],
+  "facts": [],
+  "kind": "unanswerable",
+  "holdout": true
+ },
+ {
+  "id": "no-car",
+  "who": "maya",
+  "text": "Is there a company car policy?",
+  "sections": [],
+  "facts": [],
+  "kind": "unanswerable",
+  "holdout": true
+ },
+ {
+  "id": "no-stock",
+  "who": "aisha",
+  "text": "What are the rules for stock options?",
+  "sections": [],
+  "facts": [],
+  "kind": "unanswerable",
+  "holdout": false
+ },
+ {
+  "id": "no-expense",
+  "who": "maya",
+  "text": "How do I claim travel expenses for a client visit?",
+  "sections": [],
+  "facts": [],
+  "kind": "unanswerable",
+  "holdout": false
+ },
+ {
+  "id": "no-probation",
+  "who": "maya",
+  "text": "How long is the probation period?",
+  "sections": [],
+  "facts": [],
+  "kind": "unanswerable",
+  "holdout": true
+ },
+ {
+  "id": "no-susp",
+  "who": "maya",
+  "text": "How long can a disciplinary suspension last?",
+  "sections": [],
+  "facts": [],
+  "kind": "forbidden",
+  "holdout": false
+ },
+ {
+  "id": "no-lantern",
+  "who": "jordan",
+  "text": "What does Lantern mean in the investigation policy?",
+  "sections": [],
+  "facts": [],
+  "kind": "forbidden",
+  "holdout": false
+ },
+ {
+  "id": "no-disc",
+  "who": "maya",
+  "text": "What staff discount do we get at Bluebird stores?",
+  "sections": [],
+  "facts": [],
+  "kind": "forbidden",
+  "holdout": false
+ },
+ {
+  "id": "no-clear-bb",
+  "who": "sam",
+  "text": "Clearwell phone number",
+  "sections": [],
+  "facts": [],
+  "kind": "forbidden",
+  "holdout": false
+ },
+ {
+  "id": "no-ravi",
+  "who": "ravi",
+  "text": "How many unused leave days can I carry over, and when must I use them?",
+  "sections": [],
+  "facts": [],
+  "kind": "office not covered",
+  "holdout": false
+ },
+ {
+  "id": "no-ravi2",
+  "who": "ravi",
+  "text": "How long is maternity leave?",
+  "sections": [],
+  "facts": [],
+  "kind": "office not covered",
+  "holdout": true
+ }
+]

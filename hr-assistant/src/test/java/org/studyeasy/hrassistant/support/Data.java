@@ -32,4 +32,10 @@ public final class Data {
                     + "\"basic_salary\":3900,\"email\":\"maya@northwind.example\",\"mobile\":\"+44\"}");
 
     public static final String NO_REQUESTS = page();
+
+    /** The employee record and the work record the policy search reads for the reader's facts (Maya: London). */
+    public static final String MAYA_RECORD = "{\"id\":25,\"employee_work_info_id\":7}";
+    public static final String MAYA_WORK_RECORD = "{\"employee_id\":25,\"company_id\":1,"
+            + "\"company_name\":\"Northwind Analytics\",\"location\":\"London\",\"employee_type_name\":\"Full-time\","
+            + "\"basic_salary\":3900}";
 }

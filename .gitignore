@@ -18,3 +18,5 @@ __pycache__/
 .DS_Store
 Thumbs.db
 desktop.ini
+/hr-assistant/policy-files/
+/hr-assistant/policy-models/

@@ -78,7 +78,7 @@ The phases follow the [platform roadmap](https://hr-retail-ai-platform.studyeasy
 |---|---|---|---|
 | P00 | `setup-horilla-and-northwind` | Horilla, the Northwind people and the account list | ready |
 | P01, P02 | `phase-01_02-voice-and-claude-tools` | voice and text assistant, then Claude tool calling | ready |
-| P03 | `phase-03-rag` | HR policy documents, search and citations | planned |
+| P03 | `phase-03-rag` | HR policy documents, hybrid search and citations ([`docs/RAG.md`](hr-assistant/docs/RAG.md)) | built, awaiting review |
 | P04 | `phase-04-conversation-memory` | memory and context engineering | planned |
 | P05 | `phase-05-independent-evaluation` | the evaluator and the release gate | planned |
 | P06 | `phase-06-agentic-approvals` | leave requests with a confirm card and the manager's approval | planned |

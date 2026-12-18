@@ -17,8 +17,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Stops oversized bodies early with 413. 16 KiB is far above a 2000-character question.
- * The voice route alone may take a recorded clip: its hard ceiling is 10 MB, and the route
- * checks the exact limit from the settings again.
+ * The voice route alone may take a recorded clip, and the policy upload a document: their ceiling is 10 MB (11 for a
+ * document), and the routes check the exact limit from the settings again.
  */
 @Component
 @Order(Ordered.HIGHEST_PRECEDENCE + 1)
@@ -26,11 +26,15 @@ public class BodyLimitFilter extends OncePerRequestFilter {
 
     static final int DEFAULT_LIMIT = 16_384;
     static final int VOICE_LIMIT = 10_000_000;
+    /** A policy file may be 10 MB (the route checks that exactly); a little room for the request itself. */
+    static final int POLICY_LIMIT = 11 * 1024 * 1024;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
-        int limit = request.getRequestURI().equals("/v1/voice") ? VOICE_LIMIT : DEFAULT_LIMIT;
+        String uri = request.getRequestURI();
+        int limit = uri.equals("/v1/voice") ? VOICE_LIMIT
+                : uri.equals("/v1/policies") && request.getMethod().equals("POST") ? POLICY_LIMIT : DEFAULT_LIMIT;
         long declared = request.getContentLengthLong();
         if (declared > limit) {
             tooLarge(response);

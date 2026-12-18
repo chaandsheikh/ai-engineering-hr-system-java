@@ -25,28 +25,35 @@ public class RulesAnswerer {
     private final IntentDetector intents;
     private final QuestionGuard guard;
     private final HorillaData data;
+    private final PolicyAnswers policyAnswers;
 
-    public RulesAnswerer(IntentDetector intents, QuestionGuard guard, HorillaData data) {
+    public RulesAnswerer(IntentDetector intents, QuestionGuard guard, HorillaData data, PolicyAnswers policyAnswers) {
         this.intents = intents;
         this.guard = guard;
         this.data = data;
+        this.policyAnswers = policyAnswers;
     }
 
     public Answer answer(CurrentUser user, String message) {
         String intent = intents.detect(message);
+        boolean policy = intents.isPolicyQuestion(message);
         try {
             if (intent.equals("refused_topic")) {
                 return Answer.rules(Replies.REFUSED, intent);
             }
-            if (guard.isWriteRequest(message)) {
+            if (guard.isWriteRequest(message) && !(policy && intents.isHowTo(message))) {
                 return Answer.rules(Replies.READ_ONLY, "write_refused");
             }
             if (intent.equals("greeting")) {
                 return Answer.rules(Replies.greeting(user.firstName()), intent);
             }
-            if (!intent.equals("team_leave") && !intent.equals("my_team") && guard.aboutSomeoneElse(user, message)) {
+            if ((policy || (!intent.equals("team_leave") && !intent.equals("my_team")))
+                    && guard.aboutSomeoneElse(user, message)) {
                 // Never answer someone else's leave question with the user's own numbers.
                 return Answer.rules(Replies.OWN_ONLY, "other_person");
+            }
+            if (policy) {
+                return policyAnswers.answer(user, message);
             }
             String possessive = guard.otherPerson(message, user);
             if (intent.equals("unknown") || intent.equals("my_profile") || possessive != null) {
@@ -71,10 +78,21 @@ public class RulesAnswerer {
                 case "my_leave_requests" -> Answer.rules(Replies.myRequests(data.myLeaveRequests(user)), intent, tools);
                 case "team_leave" -> Answer.rules(Replies.teamRequests(data.teamLeaveRequests(user)), intent, tools);
                 case "my_team" -> Answer.rules(Replies.team(data.visiblePeople(user), user.employeeId()), intent, tools);
-                default -> Answer.rules(Replies.HELP, intent);
+                default -> unknown(user, message, intent);
             };
         } catch (HorillaException.NotAllowed | HorillaException.NotFound e) {
             return Answer.rules(Replies.NOT_ALLOWED, intent, INTENT_TOOLS.getOrDefault(intent, List.of()));
         }
+    }
+
+    /** Not a question the rules know: the policies may still answer it, otherwise help text. */
+    private Answer unknown(CurrentUser user, String message, String intent) {
+        if (intent.equals("unknown")) {
+            Answer found = policyAnswers.answer(user, message);
+            if (!found.sources().isEmpty()) {
+                return found;
+            }
+        }
+        return Answer.rules(Replies.HELP, intent);
     }
 }

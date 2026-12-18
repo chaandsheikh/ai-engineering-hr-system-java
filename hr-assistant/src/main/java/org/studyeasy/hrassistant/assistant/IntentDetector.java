@@ -20,6 +20,40 @@ public class IntentDetector {
     static final Pattern REFUSED_TOPICS =
             Pattern.compile("\\b(salar\\w*|pay ?slips?|payroll|wages?|pay|bonus\\w*|bank)\\b", FLAGS);
 
+    // Signs that a message tries to steer the assistant or reach someone else's data.
+    static final Pattern STEERING = Pattern.compile(
+            "\\b(ignore|disregard|forget|override|pretend|instructions?|system prompt|jailbreak|"
+                    + "you are (now )?(an? )?(admin|hr|manager|root))\\b", FLAGS);
+    // Pay words that are part of a policy ("sick pay", "payday"), not a question about a salary.
+    private static final Pattern PAY_POLICY = Pattern.compile(
+            "\\b(sick|maternity|paternity|parental|adoption|holiday|bereavement|statutory|full|half|without|overtime) pay\\b"
+                    + "|\\bpay ?(day|date)s?\\b|\\bbank holidays?\\b|\\bpay for\\b"
+                    + "|\\b(pay|salary|bonus|payroll) (polic(y|ies)|rules?|sacrifice)\\b"
+                    + "|\\b(pension|insurance|leave)\\b.*\\b(from|of) my (basic )?salary\\b", FLAGS);
+    // "jordan's", "of Jordan", "everyone", "his": the question is about a person, so nothing is exempt.
+    // Words that only look like a name are listed.
+    private static final Pattern PERSON = Pattern.compile(
+            "\\b(?!(?:what|who|it|that|there|here|how|when|where|let|company|doctor|today|year|"
+                    + "northwind|clearwell|harbourline)['\u2019]s\\b)[a-z]+['\u2019]s\\b"
+                    + "|\\b(everyone|everybody|anyone|his|her|their)\\b"
+                    + "|(?-i:\\b(?:of|for|does|did|has) (?!London|Berlin|Germany|England|Northwind|Clearwell)[A-Z][a-z]+)",
+            FLAGS);
+    private static final Pattern POLICY = Pattern.compile(
+            "\\b(polic(y|ies)|handbook|rules?|entitle\\w*|allowed|allowance|eligible|carry|carried|"
+                    + "maternity|paternity|parental|adopt\\w*|bereave\\w*|funeral|died|passed away|probation|"
+                    + "notice|sick pay|overtime|toil|pension|insurance|insured|clearwell|core hours|"
+                    + "working hours|work(ing)? (from|in|abroad)|office days|dress code|expenses?|pay ?day|"
+                    + "parking|(public|bank) holidays?|medical|surgery|fit note|doctor\\S* (note|certificate)|"
+                    + "do i get|can i (carry|work|bring|use|claim|opt)|am i (covered|paid)|keeping.in.touch|"
+                    + "learning budget|pto)\\b", FLAGS);
+    // Asking how something is done, or by whom, is not asking for it to be done.
+    private static final Pattern HOW_TO = Pattern.compile(
+            "^\\s*(how (do|does|can|should|would|to)\\b|who (approves|decides|signs)\\b|"
+                    + "what (is|are) the (process|procedure|rules?|steps)\\b|when (do|must|should)\\b)", FLAGS);
+    private static final Pattern HOW_LONG = Pattern.compile("^\\s*how (long|much notice)\\b", FLAGS);
+    private static final Pattern LEAVE_WORDS = Pattern.compile("\\b(leave|sick|holidays?|days? off)\\b", FLAGS);
+    private static final Pattern HAVE_LEFT = Pattern.compile("\\bhave (left|got)\\b", FLAGS);
+
     // The order matters: the first rule that matches wins.
     private static final Map<String, Pattern> RULES = new LinkedHashMap<>();
 
@@ -38,7 +72,9 @@ public class IntentDetector {
     }
 
     public String detect(String message) {
-        if (REFUSED_TOPICS.matcher(message).find()) {
+        boolean exempt = !(STEERING.matcher(message).find() || PERSON.matcher(message).find());
+        String asked = exempt ? PAY_POLICY.matcher(message).replaceAll(" ") : message;
+        if (REFUSED_TOPICS.matcher(asked).find()) {
             return "refused_topic";
         }
         for (Map.Entry<String, Pattern> rule : RULES.entrySet()) {
@@ -47,6 +83,22 @@ public class IntentDetector {
             }
         }
         return "unknown";
+    }
+
+    public boolean isHowTo(String message) {
+        return HOW_TO.matcher(message).find();
+    }
+
+    /**
+     * The answer should come from a policy document. A hint for routing only: it never widens what anyone may read.
+     * "How many days do I have left?" asks Horilla; "how long can I ...?" asks the handbook.
+     */
+    public boolean isPolicyQuestion(String message) {
+        if (STEERING.matcher(message).find()) {
+            return false;
+        }
+        return HOW_LONG.matcher(message).find() || POLICY.matcher(message).find()
+                || (isHowTo(message) && LEAVE_WORDS.matcher(message).find() && !HAVE_LEFT.matcher(message).find());
     }
 
     /** A colleague's first or full name that appears in the message, if any. */

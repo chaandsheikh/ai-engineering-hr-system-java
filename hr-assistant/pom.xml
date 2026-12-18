@@ -19,6 +19,13 @@
     <properties>
         <java.version>25</java.version>
         <spring-ai.version>2.1.1</spring-ai.version>
+        <onnxruntime.version>1.21.1</onnxruntime.version>
+        <djl.version>0.36.0</djl.version>
+        <pdfbox.version>3.0.8</pdfbox.version>
+        <poi.version>6.0.1</poi.version>
+        <!-- Tests that need Docker (pgvector) and the real models: ./mvnw verify -Ppgvector -->
+        <test.groups></test.groups>
+        <test.excluded>pgvector</test.excluded>
     </properties>
 
     <dependencyManagement>
@@ -68,6 +75,29 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-starter-model-anthropic</artifactId>
         </dependency>
+        <!-- Phase 3: the two local search models run on ONNX Runtime; the tokenizer is the one the models were trained with.
+             spring-ai-transformers would do the same for the embedder, but its pooling needs DJL's PyTorch engine
+             (hundreds of MB of native code), so the small class OnnxModel is used for both models. -->
+        <dependency>
+            <groupId>com.microsoft.onnxruntime</groupId>
+            <artifactId>onnxruntime</artifactId>
+            <version>${onnxruntime.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>ai.djl.huggingface</groupId>
+            <artifactId>tokenizers</artifactId>
+            <version>${djl.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.pdfbox</groupId>
+            <artifactId>pdfbox</artifactId>
+            <version>${pdfbox.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
+        </dependency>
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -80,14 +110,42 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testcontainers</groupId>
+            <artifactId>testcontainers-junit-jupiter</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>com.h2database</groupId>
             <artifactId>h2</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>
 
+    <profiles>
+        <profile>
+            <id>pgvector</id>
+            <properties>
+                <test.groups>pgvector</test.groups>
+                <test.excluded></test.excluded>
+            </properties>
+        </profile>
+    </profiles>
+
     <build>
         <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <groups>${test.groups}</groups>
+                    <excludedGroups>${test.excluded}</excludedGroups>
+                </configuration>
+            </plugin>
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>

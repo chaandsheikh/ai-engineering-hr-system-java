@@ -11,15 +11,16 @@ public record VoiceResponse(
         boolean historySaved,
         String route,
         List<String> toolsUsed,
+        List<Source> sources,
         String outcome,
         String transcript) {
 
     public static VoiceResponse answered(ChatResponse chat, String transcript) {
         return new VoiceResponse(chat.reply(), chat.intent(), chat.conversationId(), chat.historySaved(),
-                chat.route(), chat.toolsUsed(), "answered", transcript);
+                chat.route(), chat.toolsUsed(), chat.sources(), "answered", transcript);
     }
 
     public static VoiceResponse noSpeech(String reply) {
-        return new VoiceResponse(reply, "no_speech", null, false, "rules", List.of(), "no_speech", "");
+        return new VoiceResponse(reply, "no_speech", null, false, "rules", List.of(), List.of(), "no_speech", "");
     }
 }

@@ -40,7 +40,9 @@ public class AssistantService {
             return rules.answer(user, message);
         }
         // Questions about someone else are refused here, before Claude: no model, no tool call.
-        if (!intent.equals("team_leave") && !intent.equals("my_team") && guard.aboutSomeoneElse(user, message)) {
+        boolean policy = intents.isPolicyQuestion(message);
+        if ((policy || (!intent.equals("team_leave") && !intent.equals("my_team")))
+                && guard.aboutSomeoneElse(user, message)) {
             return rules.answer(user, message);
         }
         String name = intents.mentionedName(message, guard.directory(user));

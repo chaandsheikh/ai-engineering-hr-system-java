@@ -92,7 +92,9 @@ public class FakeHorilla {
                 ex.getRequestHeaders().getFirst("Authorization"), ex.getRequestHeaders().getFirst("Host"), body));
         String path = ex.getRequestURI().getPath();
         List<Reply> turns = queues.get(path);
-        Reply reply = routes.get(path);
+        String query = ex.getRequestURI().getQuery();
+        // A route may name its query string too ("/path?perm=x"); it wins over the plain path.
+        Reply reply = query == null ? routes.get(path) : routes.getOrDefault(path + "?" + query, routes.get(path));
         if (turns != null) {
             int n = asked.merge(path, 1, Integer::sum) - 1;
             reply = turns.get(Math.min(n, turns.size() - 1));

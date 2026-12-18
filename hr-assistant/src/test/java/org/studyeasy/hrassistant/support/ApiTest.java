@@ -27,6 +27,8 @@ import tools.jackson.databind.json.JsonMapper;
         "assistant.database-url=jdbc:h2:mem:hrtest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "assistant.horilla-host-header=localhost:8000",
         "assistant.request-timeout-seconds=2",
+        "assistant.policy.worker=false",
+        "assistant.policy.files-dir=target/test-policy-files",
         "assistant.claude.api-key=",
         "spring.ai.anthropic.api-key="})
 @AutoConfigureMockMvc
