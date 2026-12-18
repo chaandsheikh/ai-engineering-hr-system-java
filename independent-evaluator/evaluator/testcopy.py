@@ -3,9 +3,12 @@ and every step that deletes asks guard() first."""
 
 import json
 import os
+import re
 import secrets
 import subprocess
+import tempfile
 import time
+import zipfile
 from pathlib import Path
 
 import httpx
@@ -13,12 +16,12 @@ import httpx
 from evaluator.cards import PEOPLE, ROOT
 from evaluator.runner import CONTAINER, URL, sign_in
 
-PROJECT = "horilla-eval"
-NORMAL = ("horilla-hr", "hr-assistant")
+PROJECT = "hrjava-eval"
+PORT = "18001"  # the only port of the test copy, on 127.0.0.1: Horilla's. The assistant has none.
 LABEL = "com.docker.compose.project"
 WEB, DB = f"{PROJECT}-web-1", f"{PROJECT}-db-1"
-STATE, NORMAL_STATE = ROOT / ".test-copy.json", ROOT / ".normal-stack.json"
-KEEP = f"{PROJECT}_whisper-models"  # search model files: no data, slow to download
+STATE = ROOT / ".test-copy.json"
+KEEP = f"{PROJECT}_policy-models"  # search model files: no data, slow to download
 # Tables that signing in and asking write to by design: sessions, sign-ins, audit log.
 IGNORED = ["auditlog_logentry", "axes_accessattempt", "axes_accessfailurelog", "axes_accesslog", "django_session"]
 BROKEN_LINE = "Keep it short. Give the number of days only."
@@ -51,7 +54,7 @@ def check_isolated(config: dict) -> None:
             need(not item.get("external") and item["name"].startswith(PROJECT + "_"), f"{kind} {key}")
     for name, service in config["services"].items():
         for port in service.get("ports", []):
-            need(port.get("host_ip") == "127.0.0.1" and port.get("published") == "8001", f"port of {name}")
+            need(port.get("host_ip") == "127.0.0.1" and port.get("published") == PORT, f"port of {name}")
         for volume in service.get("volumes", []):
             if volume["type"] == "bind":
                 need(volume.get("read_only"), f"a folder of {name}")
@@ -95,16 +98,8 @@ def running(project: str) -> list[str]:
     return docker("ps", "-q", "--filter", f"label={LABEL}={project}").split()
 
 
-def need_alone() -> None:
-    busy = [p for p in NORMAL if running(p)]
-    if busy:
-        raise Refused(f"refused: the normal stack is running ({', '.join(busy)}). "
-                      "Stop it first: uv run python -m evaluator stop-normal")  # fmt: skip
-
-
 def reset(project: str = PROJECT) -> None:
     guard(project)
-    need_alone()
     if not key():
         raise Refused("refused: no ANTHROPIC_API_KEY. Copy .env.example to .env and fill it in.")
     new = lambda: secrets.token_urlsafe(36).replace("-", "x").replace("_", "y")  # noqa: E731
@@ -134,12 +129,19 @@ def reset(project: str = PROJECT) -> None:
     out = docker("exec", "-i", WEB, "python", "manage.py", "shell", text=SEED.format(login=login), timeout=300, check=False)
     if "EVALUATOR-SEED-OK" not in out:
         raise RuntimeError("the seed failed, or Maya is not at 12 of 18 days")
-    STATE.write_text(json.dumps({"login": login}), encoding="utf-8")
+    save_state(login, env)
 
     step("publishing the handbook v3.0 as Priya")
     publish(login)
     wait_for_models()
     step("ready: Maya has 12 of 18 days")
+
+
+def save_state(login: str, env: dict) -> None:
+    """The sign-in password and the copy's own passwords (new at every reset), so that `set-key` can recreate the
+    assistant. Never the Claude key: .test-copy.json is ignored by Git, but a key does not belong in a file."""
+    STATE.write_text(json.dumps({"login": login, "env": {k: v for k, v in env.items() if k != "ANTHROPIC_API_KEY"}}),
+                     encoding="utf-8")  # fmt: skip
 
 
 def step(text: str) -> None:
@@ -247,34 +249,63 @@ def changed(before: dict, after: dict) -> list[str]:
 
 
 # ---- the proof that a worse prompt is caught: in the running container only, never in Git ----
+# Python read its prompt from a file. The Java assistant keeps it inside app.jar (a classpath resource), so the
+# jar is copied out, one entry is changed, and the jar goes back in. The first jar is kept as app.jar.good.
 
-PROMPT = "$(ls /app/app/prompts/system_v*.md | sort -V | tail -1)"
+JAR = "/app/app.jar"
+PROMPT = re.compile(r"^BOOT-INF/classes/prompts/system_v(\d+)\.md$")
+
+
+def patch_jar(source: Path, target: Path, add: str | None) -> str:
+    """Copies a jar; the newest system prompt gets `add` as a last line. Returns the name of that entry."""
+    with zipfile.ZipFile(source) as old, zipfile.ZipFile(target, "w") as new:
+        names = [n for n in old.namelist() if PROMPT.match(n)]
+        if not names:
+            raise RuntimeError("no system prompt in the jar")
+        newest = max(names, key=lambda n: int(PROMPT.match(n)[1]))
+        for item in old.infolist():  # the same entries, the same way stored: a Spring Boot jar needs its inner jars STORED
+            data = old.read(item)
+            if item.filename == newest and add:
+                data = data.rstrip(b"\n") + b"\n\n" + add.encode("utf-8") + b"\n"
+            new.writestr(item, data)
+    return newest
 
 
 def break_prompt() -> None:
-    _change_prompt(f'f={PROMPT}; [ -f $f.good ] || cp $f $f.good; cp $f.good $f; printf "\\n%s\\n" "{BROKEN_LINE}" >> $f')
+    _change_prompt(lambda: _swap_jar(BROKEN_LINE))
 
 
 def fix_prompt() -> None:
-    _change_prompt(f"f={PROMPT}; [ ! -f $f.good ] || mv $f.good $f")
+    _change_prompt(lambda: docker("exec", "-u", "root", CONTAINER, "sh", "-c",
+                                  f"[ ! -f {JAR}.good ] || mv {JAR}.good {JAR}"))  # fmt: skip
 
 
-def _change_prompt(script: str) -> None:
+def _swap_jar(line: str) -> None:
+    docker("exec", "-u", "root", CONTAINER, "sh", "-c", f"[ -f {JAR}.good ] || cp {JAR} {JAR}.good")
+    with tempfile.TemporaryDirectory() as folder:
+        good, bad = Path(folder, "good.jar"), Path(folder, "app.jar")
+        docker("cp", f"{CONTAINER}:{JAR}.good", str(good), timeout=600)
+        patch_jar(good, bad, line)
+        docker("cp", str(bad), f"{CONTAINER}:{JAR}", timeout=600)
+    docker("exec", "-u", "root", CONTAINER, "chmod", "644", JAR)
+
+
+def _change_prompt(change) -> None:
     login()
     labels = json.loads(docker("inspect", "-f", "{{json .Config.Labels}}", CONTAINER))
     guard_object(CONTAINER, labels)
-    docker("exec", "-u", "root", CONTAINER, "sh", "-c", script)
+    change()
     docker("restart", CONTAINER)
     since = docker("inspect", "-f", "{{.State.StartedAt}}", CONTAINER).strip()
     wait_for(lambda: docker("inspect", "-f", "{{.State.Health.Status}}", CONTAINER).strip() == "healthy", 180, "the assistant")
     wait_for_models(since)
 
 
-def prompt_hash() -> str:
-    return docker("exec", CONTAINER, "sh", "-c", f"sha256sum {PROMPT}").split()[0]
+def jar_hash() -> str:
+    return docker("exec", CONTAINER, "sh", "-c", f"sha256sum {JAR}").split()[0]
 
 
-# ---- stopping and starting. Never removes anything. -----------------------------------------
+# ---- stopping and starting the test copy. Never removes anything. ---------------------------
 
 
 def stop_copy() -> None:
@@ -283,28 +314,25 @@ def stop_copy() -> None:
 
 
 def start_copy() -> None:
-    need_alone()
     ids = docker("ps", "-aq", "--filter", f"label={LABEL}={PROJECT}").split()
-    names = [n for n in docker("inspect", "-f", "{{.Name}}", *ids).split() if "migrate" not in n] if ids else []
+    names = docker("inspect", "-f", "{{.Name}}", *ids).split() if ids else []
     for name in sorted(names, key=lambda n: not n.endswith(("db-1", "redis-1"))):
         docker("start", name.lstrip("/"))
     wait_for(lambda: httpx.get(f"{URL}/health/", timeout=5).status_code == 200, 300, "Horilla")
 
 
-def stop_normal() -> None:
-    ids = [i for p in NORMAL for i in running(p)]
-    if ids:
-        names = [n.lstrip("/") for n in docker("inspect", "-f", "{{.Name}}", *ids).split()]
-        NORMAL_STATE.write_text(json.dumps(names), encoding="utf-8")
-        docker("stop", *names)
-
-
-def start_normal() -> None:
-    if not NORMAL_STATE.exists():
-        raise Refused("nothing to start: stop-normal did not stop anything")
-    if running(PROJECT):
-        raise Refused("refused: the test copy is running. Stop it first: uv run python -m evaluator stop-copy")
-    names = json.loads(NORMAL_STATE.read_text("utf-8"))
-    for name in sorted(names, key=lambda n: not n.endswith(("db-1", "redis-1"))):
-        docker("start", name)
-    NORMAL_STATE.unlink()
+def set_key() -> None:
+    """Gives the assistant the Claude key that is in the environment or .env now (a reset made with another key,
+    or a dummy one, leaves that one in the container). Only the assistant is recreated; the data stays."""
+    login()
+    state = json.loads(STATE.read_text("utf-8"))
+    if "env" not in state:
+        raise Refused("the test copy was made by an older reset: uv run python -m evaluator reset")
+    if not key():
+        raise Refused("refused: no ANTHROPIC_API_KEY in the environment or in .env")
+    env = state["env"] | {"ANTHROPIC_API_KEY": key()}
+    check_isolated(json.loads(compose("config", "--format", "json", env=env, capture=True)))
+    compose("--progress", "quiet", "up", "-d", "--no-deps", "--force-recreate", "hr-assistant", env=env)
+    since = docker("inspect", "-f", "{{.State.StartedAt}}", CONTAINER).strip()
+    wait_for(lambda: docker("inspect", "-f", "{{.State.Health.Status}}", CONTAINER).strip() == "healthy", 180, "the assistant")
+    wait_for_models(since)

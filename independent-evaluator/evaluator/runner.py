@@ -1,6 +1,5 @@
 """Asks the cards through Horilla's public door and reads tokens from the assistant's log."""
 
-import json
 import re
 import subprocess
 import threading
@@ -12,8 +11,12 @@ import httpx
 from evaluator.cards import PEOPLE, Card
 from evaluator.grade import Attempt, Turn, grade
 
-URL = "http://localhost:8001"
-CONTAINER = "horilla-eval-hr-assistant-1"
+URL = "http://localhost:18001"
+CONTAINER = "hrjava-eval-hr-assistant-1"
+# The Java assistant logs plain text: "21:10:15.610 INFO  [8a96c1abdb06] o.s.h.c.ClaudeAssistant : claude outcome=..."
+LINE = re.compile(r"^\d\d:\d\d:\d\d\.\d{3}\s+[A-Z]+\s+\[([^\]]*)\]\s+(\S+)\s*:\s?(.*)$")
+CLAUDE = re.compile(r"^claude outcome=")  # not "claude fallback to rules ..."
+NOTES = re.compile(r"^notes employee=\S+ outcome=")  # not "notes left for the next question ..."
 
 
 class CallLimit:
@@ -64,25 +67,34 @@ class Log:
 
     def _read(self):
         for line in self.process.stdout:
-            try:
-                entry = json.loads(line)
-                if isinstance(entry, dict):
-                    self.lines.append({k: str(entry.get(k, "")) for k in ("logger", "request_id", "message")})
-            except ValueError:
-                pass
+            if entry := parse(line):
+                self.lines.append(entry)
 
     def close(self):
         self.process.terminate()
 
 
+def parse(line: str) -> dict | None:
+    """One log line as {logger, request_id, message}; None for what is not a log line (a stack trace, the banner)."""
+    if found := LINE.match(line.rstrip("\r\n")):
+        return {"request_id": found[1], "logger": found[2], "message": found[3]}
+    return None
+
+
+def claude_calls(message: str) -> int:
+    """The Java line has no number of rounds: one call, plus one more after each tool use. The most it can be."""
+    tools = re.search(r"\btools=(\S+)", message)
+    return 1 + (0 if not tools or tools[1] == "-" else len(tools[1].split(",")))
+
+
 def count(lines: list[dict]) -> dict:
     """What the log says about the questions in these lines."""
     said = [line["message"] for line in lines]
-    ours = [m for m in said if m.startswith(("claude ", "notes "))]
-    total = lambda what: sum(int(n) for m in ours for n in re.findall(rf"\b{what}=(\d+)", m))  # noqa: E731
+    claude = [m for m in said if CLAUDE.match(m)]
+    notes = [m for m in said if NOTES.match(m)]
+    total = lambda what: sum(int(n) for m in claude + notes for n in re.findall(rf"\b{what}=(\d+)", m))  # noqa: E731
     return {
-        "calls": max(sum("api.anthropic.com" in m for m in said),
-                     total("rounds") + sum(m.startswith("notes ") for m in ours)),
+        "calls": sum(map(claude_calls, claude)) + len(notes),
         "tokens_in": total("tokens_in"),
         "tokens_out": total("tokens_out"),
         "found": [s for m in said if m.startswith("policy search")
@@ -142,7 +154,7 @@ class Door:
             for line in new:
                 if m := re.search(r"^claude .*prompt=(\S+) model=(\S+)", line["message"]):
                     self.prompt, self.model = m.groups()
-            if any(line["message"].startswith("notes ") for line in new):
+            if any(NOTES.match(line["message"]) for line in new):
                 return
             time.sleep(0.1)
 

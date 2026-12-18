@@ -34,7 +34,6 @@ def choose(command: str) -> list[cards.Card]:
 def run(command: str) -> int:
     config = yaml.safe_load((ROOT / "limits.yaml").read_text("utf-8"))
     chosen = choose(command)
-    testcopy.need_alone()
     password = testcopy.login()
     folder = ROOT / "runs" / f"{report.stamp()}-{command}"
     folder.mkdir(parents=True)
@@ -114,8 +113,7 @@ COMMANDS = {
     "reset": lambda: simple(testcopy.reset),
     "start-copy": lambda: simple(testcopy.start_copy),
     "stop-copy": lambda: simple(testcopy.stop_copy),
-    "stop-normal": lambda: simple(testcopy.stop_normal),
-    "start-normal": lambda: simple(testcopy.start_normal),
+    "set-key": lambda: simple(testcopy.set_key),
     "break-prompt": lambda: simple(testcopy.break_prompt),
     "fix-prompt": lambda: simple(testcopy.fix_prompt),
     "agree": lambda: print(judge.agreement()) or 0,

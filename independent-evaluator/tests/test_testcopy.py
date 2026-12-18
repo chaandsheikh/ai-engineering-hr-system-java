@@ -9,7 +9,7 @@ P = testcopy.PROJECT
 GOOD = {
     "name": P,
     "services": {
-        "web": {"ports": [{"host_ip": "127.0.0.1", "published": "8001"}],
+        "web": {"ports": [{"host_ip": "127.0.0.1", "published": "18001"}],
                 "volumes": [{"type": "volume", "source": "media"}], "networks": {"default": None}},
         "hr-assistant": {"networks": {"assistant": None, "default": None}},
         "assistant-db": {"networks": {"assistant": None}, "volumes": [
@@ -20,7 +20,7 @@ GOOD = {
 }  # fmt: skip
 
 
-@pytest.mark.parametrize("project", ["horilla-hr", "hr-assistant", "horilla-video", "", "HORILLA-EVAL", P + "2"])
+@pytest.mark.parametrize("project", ["horilla-hr", "hr-assistant", "horilla-video", "", "HRJAVA-EVAL", P + "2"])
 def test_the_reset_refuses_every_other_project(project):
     with pytest.raises(Refused):
         guard(project)
@@ -63,7 +63,7 @@ def broken(path, value):
     (["networks", "default", "name"], "horilla-hr_default"),
     (["networks", "default", "external"], True),
     (["services", "web", "ports"], [{"host_ip": "127.0.0.1", "published": "8000"}]),
-    (["services", "web", "ports"], [{"published": "8001"}]),
+    (["services", "web", "ports"], [{"published": "18001"}]),
     (["services", "web", "volumes"], [{"type": "bind", "source": "/x/horilla-hr"}]),
     (["services", "web", "networks"], {"other": None}),
 ])  # fmt: skip
