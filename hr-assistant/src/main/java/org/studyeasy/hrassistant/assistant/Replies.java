@@ -24,6 +24,21 @@ public final class Replies {
             "I can't submit, approve or change anything. Please use the Leave page in Horilla for that.";
     public static final String NO_SPEECH = "Sorry, I didn't catch that. Please try again, or type your question.";
 
+    public static final String POLICY_NOT_FOUND =
+            "I can't find that in the policies that apply to you. Please contact People Operations.";
+    public static final String POLICY_UNAVAILABLE = "I can't search the company policies right now. "
+            + "Please try again in a minute, or contact People Operations.";
+
+    public static String officeNotCovered(String office) {
+        return "The published policies don't cover your office (" + office + "). Please contact People Operations.";
+    }
+
+    /** The rule itself, word for word. */
+    public static String policyQuote(String document, String version, String section, String text) {
+        String where = section != null ? "section " + section + " of " + document : document;
+        return "From " + where + " (version " + version + "):\n" + text;
+    }
+
     public static String greeting(String firstName) {
         return firstName.isEmpty() ? "Hello! " + HELP : "Hello " + firstName + "! " + HELP;
     }

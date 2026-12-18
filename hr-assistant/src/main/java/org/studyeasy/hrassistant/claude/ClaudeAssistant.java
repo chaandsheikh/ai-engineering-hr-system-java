@@ -4,7 +4,11 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.regex.Pattern;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -21,6 +25,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 import org.studyeasy.hrassistant.assistant.Answer;
+import org.studyeasy.hrassistant.assistant.IntentDetector;
+import org.studyeasy.hrassistant.assistant.PolicyAnswers;
+import org.studyeasy.hrassistant.assistant.Replies;
+import org.studyeasy.hrassistant.dto.Source;
+import org.studyeasy.hrassistant.policy.PolicySearcher;
+import org.studyeasy.hrassistant.policy.PolicySearcher.Hit;
 import org.studyeasy.hrassistant.auth.CurrentUser;
 import org.studyeasy.hrassistant.config.AssistantProperties;
 import org.studyeasy.hrassistant.horilla.HorillaData;
@@ -36,7 +46,11 @@ public class ClaudeAssistant {
 
     private static final Logger log = LoggerFactory.getLogger(ClaudeAssistant.class);
 
-    public static final String PROMPT_VERSION = "system_v2";
+    public static final String PROMPT_VERSION = "system_v3";
+
+    // The model in use does not accept a forced tool choice, so it is asked, and checked.
+    private static final String SEARCH_FIRST = "\n\nThis question is about company policy: call "
+            + PolicyAnswers.SEARCH + " now, together with any other tool it needs.";
 
     /** Claude could not give a usable answer (no answer, refusal, limit, outage). The rules answer instead. */
     public static class ClaudeFailure extends RuntimeException {
@@ -55,19 +69,27 @@ public class ClaudeAssistant {
     private final ChatClient chatClient;
     private final AssistantProperties.Claude settings;
     private final HorillaData data;
+    private final PolicySearcher policies;
+    private final PolicyAnswers policyAnswers;
+    private final IntentDetector intents;
     private final String systemPrompt = loadPrompt();
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
 
     @Autowired
-    public ClaudeAssistant(ChatClient.Builder builder, AssistantProperties props, HorillaData data) {
-        this(builder.build(), props, data);
+    public ClaudeAssistant(ChatClient.Builder builder, AssistantProperties props, HorillaData data,
+                           PolicySearcher policies, PolicyAnswers policyAnswers, IntentDetector intents) {
+        this(builder.build(), props, data, policies, policyAnswers, intents);
     }
 
     /** Used by tests, with a ChatClient that sits on a fake model. */
-    public ClaudeAssistant(ChatClient chatClient, AssistantProperties props, HorillaData data) {
+    public ClaudeAssistant(ChatClient chatClient, AssistantProperties props, HorillaData data,
+                           PolicySearcher policies, PolicyAnswers policyAnswers, IntentDetector intents) {
         this.chatClient = chatClient;
         this.settings = props.claude();
         this.data = data;
+        this.policies = policies;
+        this.policyAnswers = policyAnswers;
+        this.intents = intents;
     }
 
     /** False without a key (or when switched off): the assistant then runs on the Phase 1 rules only. */
@@ -78,14 +100,17 @@ public class ClaudeAssistant {
     public Answer answer(CurrentUser user, String message) {
         long started = System.nanoTime();
         HrTools tools = new HrTools(data, user);
+        PolicyTools search = new PolicyTools(policies, user);
+        // A policy question must search first, and its answer must cite what that search returned.
+        boolean policy = intents.isPolicyQuestion(message);
         Duration deadline = Duration.ofMillis((long) (settings.deadlineSeconds() * 1000));
         String outcome = "error";
         ChatResponse response = null;
         try {
             Future<ChatResponse> call = executor.submit(() -> chatClient.prompt()
-                    .system(systemPrompt)
+                    .system(systemPrompt + (policy ? SEARCH_FIRST : ""))
                     .user(message)
-                    .tools(tools)
+                    .tools(tools, search)
                     .options(AnthropicChatOptions.builder()
                             .model(settings.model())
                             .maxTokens(settings.maxTokens())
@@ -135,17 +160,68 @@ public class ClaudeAssistant {
                 outcome = finish.isEmpty() ? "empty" : finish;
                 throw new ClaudeFailure(outcome);
             }
-            String intent = tools.used().stream().map(TOOL_INTENTS::get).filter(java.util.Objects::nonNull)
-                    .findFirst().orElse("claude_text");
+            List<String> used = usedBy(tools, search);
+            if (policy && !search.searched()) {
+                outcome = "no_search";
+                throw new ClaudeFailure("no_search"); // our own search answers instead
+            }
+            boolean nothing = used.isEmpty() && !tools.refused() && !search.refused();
+            if (nothing && intents.detect(message).equals("unknown")) {
+                // Claude answered from nothing. If a policy clearly does answer, quote it.
+                Answer quoted = policyAnswers.answer(user, message);
+                if (!quoted.sources().isEmpty()) {
+                    outcome = "quoted";
+                    return quoted.withRoute("rules_fallback");
+                }
+            }
+            List<Hit> cited = search.cited(text);
+            String shown = PolicyTools.clean(text);
+            if (cited.isEmpty() && needsSource(policy, used, shown)) {
+                outcome = "no_source";
+                String reply = PolicyAnswers.nothingFound(search.lastSearch());
+                if (used.contains("get_my_leave_balance")) {
+                    reply = Replies.balances(data.leaveBalances(user)) + " " + reply;
+                }
+                return new Answer(reply, "policy", "claude", used);
+            }
+            String intent = cited.isEmpty()
+                    ? used.stream().map(TOOL_INTENTS::get).filter(Objects::nonNull).findFirst().orElse("claude_text")
+                    : "policy";
             outcome = "answered";
-            return new Answer(text, intent, "claude", tools.used());
+            List<Source> sources = cited.stream().map(PolicyAnswers::sourceOf).distinct().toList();
+            return new Answer(shown, intent, "claude", used, sources);
         } finally {
             // Counts, timing and tool names only. Never the question, the answer or any HR data.
             log.info("claude outcome={} tools={} tokens_in={} tokens_out={} ms={} prompt={} model={}", outcome,
-                    tools.used().isEmpty() ? "-" : String.join(",", tools.used()), tokens(response, true),
+                    toolNames(tools, search), tokens(response, true),
                     tokens(response, false), (System.nanoTime() - started) / 1_000_000, PROMPT_VERSION,
                     settings.model());
         }
+    }
+
+    /**
+     * An answer without a valid source that must not be shown: to a policy question, from a search alone, or with
+     * figures that no tool supplied.
+     */
+    static boolean needsSource(boolean policy, List<String> used, String text) {
+        boolean others = used.stream().anyMatch(t -> !t.equals(PolicyAnswers.SEARCH));
+        if (policy || (!used.isEmpty() && !others)) {
+            return true;
+        }
+        return used.isEmpty() && Pattern.compile("\\d").matcher(text).find();
+    }
+
+    private static List<String> usedBy(HrTools tools, PolicyTools search) {
+        List<String> used = new ArrayList<>(tools.used());
+        if (search.searched()) {
+            used.add(PolicyAnswers.SEARCH);
+        }
+        return used;
+    }
+
+    private static String toolNames(HrTools tools, PolicyTools search) {
+        List<String> used = usedBy(tools, search);
+        return used.isEmpty() ? "-" : String.join(",", used);
     }
 
     private static boolean hasCause(Throwable error, Class<? extends Throwable> type) {

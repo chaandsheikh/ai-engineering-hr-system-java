@@ -38,10 +38,10 @@ public class ChatService {
             // Storage is optional for answering: the user still gets the reply.
             log.warn("history not saved employee={} error={}", user.employeeId(), e.getClass().getSimpleName());
         }
-        log.info("chat channel={} employee={} role={} route={} intent={} tools={} saved={}", channel,
+        log.info("chat channel={} employee={} role={} route={} intent={} tools={} sources={} saved={}", channel,
                 user.employeeId(), user.role(), answer.route(), answer.intent(),
-                answer.toolsUsed().isEmpty() ? "-" : String.join(",", answer.toolsUsed()), saved);
+                answer.toolsUsed().isEmpty() ? "-" : String.join(",", answer.toolsUsed()), answer.sources().size(), saved);
         return new ChatResponse(answer.reply(), answer.intent(), conversationId, saved, answer.route(),
-                answer.toolsUsed());
+                answer.toolsUsed(), answer.sources());
     }
 }

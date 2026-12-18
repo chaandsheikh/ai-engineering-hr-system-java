@@ -20,6 +20,9 @@ import org.springframework.ai.chat.prompt.Prompt;
  */
 public class ScriptedChatModel implements ChatModel {
 
+    // A counter, not the clock: a clock value can contain digits like "3900" that a test looks for.
+    private static final java.util.concurrent.atomic.AtomicInteger CALLS = new java.util.concurrent.atomic.AtomicInteger();
+
     private volatile List<Function<Prompt, ChatResponse>> script = List.of();
     private volatile long delayMs;
     private volatile RuntimeException error;
@@ -85,7 +88,7 @@ public class ScriptedChatModel implements ChatModel {
 
     public static Function<Prompt, ChatResponse> toolCall(String name, String argumentsJson) {
         return p -> reply(AssistantMessage.builder().toolCalls(List.of(
-                new AssistantMessage.ToolCall("t" + System.nanoTime(), "function", name, argumentsJson))).build(),
+                new AssistantMessage.ToolCall("toolu_" + CALLS.incrementAndGet(), "function", name, argumentsJson))).build(),
                 "tool_use");
     }
 

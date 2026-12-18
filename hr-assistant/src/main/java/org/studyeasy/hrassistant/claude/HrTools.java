@@ -28,10 +28,16 @@ public class HrTools {
     private final HorillaData data;
     private final CurrentUser user;
     private final List<String> used = new ArrayList<>();
+    private boolean refused;
 
     public HrTools(HorillaData data, CurrentUser user) {
         this.data = data;
         this.user = user;
+    }
+
+    /** A tool was refused (bad arguments, or Horilla's permissions): its error went back to Claude. */
+    public boolean refused() {
+        return refused;
     }
 
     /** Names of the tools that ran and gave data. */
@@ -150,8 +156,10 @@ public class HrTools {
             used.add(name);
             return map("data", data);
         } catch (ToolRefused e) {
+            refused = true;
             return error(e.code, e.getMessage());
         } catch (HorillaException.NotAllowed | HorillaException.NotFound e) {
+            refused = true;
             return error("not_allowed", "Horilla's permissions do not show this to the user.");
         }
         // Any other HorillaException (Horilla down or slow) travels up: the loop ends and the rules answer.

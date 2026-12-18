@@ -141,7 +141,8 @@ class HrToolsTest {
                     throw new IllegalStateException(e);
                 }
             }).map(p -> root.relativize(p).toString().replace('\\', '/')).sorted().toList();
-            assertThat(importers).containsExactly("claude/ClaudeAssistant.java", "claude/HrTools.java");
+            assertThat(importers).containsExactly("claude/ClaudeAssistant.java", "claude/HrTools.java",
+                    "claude/PolicyTools.java");
         }
     }
 }

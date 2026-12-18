@@ -50,6 +50,12 @@ public class ConversationStore {
                 .orElse(new Recent(null, List.of()));
     }
 
+    /** The caller's own chat history, all of it. Nobody else's can be named. */
+    @Transactional
+    public void clear(int employeeId) {
+        conversations.deleteAllOf(employeeId);
+    }
+
     /** Deletes conversations (and, by cascade, their messages) not touched for the given days. */
     @Transactional
     public int purgeOlderThan(int days) {
