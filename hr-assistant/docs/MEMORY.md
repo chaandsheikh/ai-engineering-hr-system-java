@@ -97,8 +97,7 @@ tools. So choosing what is sent, the cutting order, the notes and saving after t
 ## 4. The token budget
 
 `CONTEXT_TOKEN_BUDGET=4000`, for Claude's first call. This question's tool results come on top and are never cut.
-The count is local and on the high side: characters / 2.4. (The ratio is the Python phase's, and it is **not yet
-checked against the real Java first call**: the real counts go in section 5.)
+The count is local and on the high side: characters / 2.4. (The ratio is the Python phase's, section 5 has one comparison with Claude's own count.)
 
 Measured by `MemorySizesTest` (it writes `target/memory_sizes.md`), local counts of the 20-question chat with typical
 190-character answers, as the Python phase measured it:
@@ -175,7 +174,8 @@ and slow notes after logout or Clear chat by `slowNotesAfterLogoutAndAfterClearC
 
 ### Live, with the real Claude
 
-> **To be filled in by the run with the real Claude.** Nothing below this line has been measured yet.
+Run 18 Dec 2026 with `claude-sonnet-5-5`, effort low, one run; every question and answer is in
+`evidence/conversation_live.jsonl`.
 
 Command (the assistant must run with `ANTHROPIC_API_KEY`; the shared secret goes into the environment, not into a
 file the program reads):
@@ -197,11 +197,11 @@ because those need the assistant's internals: the assistant's own log has `conte
 
 | Check | Result with the real Claude |
 |---|---|
-| 1. Follow-ups (F01 to F15, F17, F18 and the "ask" ones) | TO FILL IN |
-| 2. Long chat: "which day did I say I can't take?" after 20 questions | TO FILL IN |
-| 3. Maya and Ravi at once, forged ids, hidden instruction | TO FILL IN |
-| 4. A changed balance, a manager who stops being one, a withdrawn policy | TO FILL IN |
-| 5. Tokens and time (first call counted locally against `tokens_in` of the assistant's log; seconds per answer) | TO FILL IN |
+| 1. Follow-ups and refusals (24 short conversations) | **24 of 24** right on the last question; 18 of those answers came from Claude, 6 from the rules (the team question and the refusals) |
+| 2. Long chat: "which day did I say I can't take?" after 20 questions | right: "You said you can't take Friday 18 December off because of a customer visit." |
+| 3. Maya and Ravi at once, forged ids, hidden instruction | not run with the real Claude; with the fake one only |
+| 4. A changed balance, a manager who stops being one, a withdrawn policy | not run with the real Claude; with the fake one only |
+| 5. Tokens and time | 68 questions: median 2.7 s, slowest 7.2 s, 1 past Claude's 6.5 s limit (the rules answered). On the last question of the long chat, which needed no tool, the local count was 3,219 and Claude's own 2,754: the count stays on the high side |
 
 ## 6. Differences from the Python assistant
 
