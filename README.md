@@ -8,7 +8,7 @@ where the same assistant is built in Python (FastAPI).
 |---|---|
 | The Northwind seed script | [`horilla-hr/northwind_seed.py`](horilla-hr/northwind_seed.py), see step 2 below |
 | The account list | [`docs/northwind-accounts.md`](docs/northwind-accounts.md) |
-| The prompts for every step | [`docs/hr-assistant/prompts.md`](docs/hr-assistant/prompts.md), phases 1 and 2 so far |
+| The prompts for every step | [`docs/hr-assistant/prompts.md`](docs/hr-assistant/prompts.md), phases 1 to 4 so far |
 
 ## What is here
 
@@ -60,7 +60,9 @@ Put the same `ASSISTANT_SHARED_SECRET` into `horilla-hr/.env` and restart Horill
 ask "How many annual leave days do I have left?" (answer: 12). Asking for Jordan's salary is refused.
 
 - Without `ANTHROPIC_API_KEY` the rules from phase 1 answer every question. With a key, Claude takes the questions
-  the rules do not handle, through Spring AI, with five read-only tools.
+  the rules do not handle, through Spring AI, with five read-only tools and the policy search. It also remembers the
+  chat (phase 4): "What about the second one?" works, a quiet chat is forgotten after 30 minutes, at logout and by
+  **Clear chat**.
 - The microphone button sends your voice to a small Python container (`hr-assistant/speech`) that only turns audio
   into text. It has no internet, and audio is never stored.
 - Already running the Python assistant from the other repo? Stop it first: it uses the same port 8100 and the same
@@ -78,8 +80,8 @@ The phases follow the [platform roadmap](https://hr-retail-ai-platform.studyeasy
 |---|---|---|---|
 | P00 | `setup-horilla-and-northwind` | Horilla, the Northwind people and the account list | ready |
 | P01, P02 | `phase-01_02-voice-and-claude-tools` | voice and text assistant, then Claude tool calling | ready |
-| P03 | `phase-03-rag` | HR policy documents, hybrid search and citations ([`docs/RAG.md`](hr-assistant/docs/RAG.md)) | built, awaiting review |
-| P04 | `phase-04-conversation-memory` | memory and context engineering | planned |
+| P03 | `phase-03-rag` | HR policy documents, hybrid search and citations ([`docs/RAG.md`](hr-assistant/docs/RAG.md)) | ready |
+| P04 | `phase-04-conversation-memory` | memory and context engineering ([`docs/MEMORY.md`](hr-assistant/docs/MEMORY.md)) | built |
 | P05 | `phase-05-independent-evaluation` | the evaluator and the release gate | planned |
 | P06 | `phase-06-agentic-approvals` | leave requests with a confirm card and the manager's approval | planned |
 | P07 | `phase-07-mcp-agent-sdk` | the assistant's tools as an MCP server | planned |

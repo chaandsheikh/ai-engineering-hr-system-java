@@ -50,15 +50,7 @@ public class ClaudeNotes implements NotesWriter {
             return Optional.empty();
         }
         AtomicReference<Proposal> saved = new AtomicReference<>();
-        ToolCallback save = FunctionToolCallback
-                .<Proposal, String>builder("save_notes", proposal -> {
-                    saved.set(proposal);
-                    return "saved";
-                })
-                .description("Saves the notes about this chat.")
-                .inputType(Proposal.class)
-                .toolMetadata(ToolMetadata.builder().returnDirect(true).build())
-                .build();
+        ToolCallback save = saveNotes(saved);
         String said = String.join("\n", newTurns.stream()
                 .map(t -> "<message>" + ChatContext.inert(t.question()) + "</message>").toList());
         String text = "<notes>" + notes.json() + "</notes>\n" + said;
@@ -88,6 +80,19 @@ public class ClaudeNotes implements NotesWriter {
                     (System.nanoTime() - started) / 1_000_000);
         }
         return Optional.ofNullable(saved.get());
+    }
+
+    /** The one tool of this call: its arguments are the proposal, and calling it ends the call (returnDirect). */
+    static ToolCallback saveNotes(AtomicReference<Proposal> saved) {
+        return FunctionToolCallback
+                .<Proposal, String>builder("save_notes", proposal -> {
+                    saved.set(proposal);
+                    return "saved";
+                })
+                .description("Saves the notes about this chat.")
+                .inputType(Proposal.class)
+                .toolMetadata(ToolMetadata.builder().returnDirect(true).build())
+                .build();
     }
 
     private static int tokens(ChatResponse response, boolean input) {

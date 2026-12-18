@@ -85,7 +85,7 @@ class PolicyDatabaseTest extends PgApiTest {
                 .query((rs, n) -> List.of(rs.getBoolean(1), rs.getBoolean(2), rs.getBoolean(3))).single();
         assertThat(role).containsExactly(false, false, false);
         assertThat(jdbc.sql("SELECT count(*) FROM flyway_schema_history WHERE success").query(Integer.class).single())
-                .isEqualTo(2);
+                .isEqualTo(3);
     }
 
     @ParameterizedTest
