@@ -65,3 +65,20 @@ that in the policies that apply to you...", "...aren't available in the assistan
 - `break-prompt` and `fix-prompt` changed and restored the jar (the restored jar has the hash of `app.jar.good`), and
   the assistant came back healthy both times. `set-key` recreated only the assistant.
 - No real Claude call was made. A real scorecard is still to come: see `first-scorecards/`.
+
+## Phase 6: the action cards, pointed at Java
+
+`cards/actions.yaml`, `evaluator/actions.py` and `tests/test_actions.py` are the Python repo's, byte for byte (commit
+`e44caca`, with the card file added to `cards.version()` and `ACTION_CARD_MINUTES=1` in `test-copy.env`). No limit and no
+card was loosened. The next commit changes only what reads the Java assistant:
+
+| # | What | Python repo | Java repo | Where |
+|---|---|---|---|---|
+| 1 | Following the log through a restart (A06 restarts the assistant, which ends `docker logs -f`) | one JSON object per line | the same re-follow from `--since`, reading the Java text lines; the Python test now prints a Java line | `runner.py` (`Log`), `tests/test_runner.py` |
+| 2 | `Door.act` | counts rounds from the line | the same, with the Java line's `tools=` count and `model=` field | `runner.py` |
+| 3 | Reading and restoring the test copy, the audit, the restart | project `horilla-eval`, `horilla-eval-assistant-db-1` | `hrjava-eval`, `hrjava-eval-assistant-db-1`; the same tables `TOUCHED` (the Horilla copy is the same, and the live run of Phase 6 compared every table before and after) | `testcopy.py` |
+| 4 | The run | `need_alone()` first | no stopping of the normal stack, as for the other cards | `__main__.py` |
+| 5 | The audit's step names | `proposed`, `card_shown`, `confirmed:yes`, `sending`, `sent`, `waiting`, `approved`, `recorded` | the same names: the Java assistant writes them the same way | `actions.py` unchanged |
+| 6 | The Python repo's five Phase 6 scorecards | its own measurements | **not copied**: this repo only holds scorecards the Java assistant made | |
+
+The Phase 6 run of the Java action cards needs the real Claude; it has not been made (see the README).

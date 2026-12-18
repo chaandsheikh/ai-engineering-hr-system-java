@@ -69,7 +69,7 @@ def test_the_log_is_followed_again_after_the_assistant_restarts():
 
     from evaluator.runner import Log
 
-    said = json.dumps({"logger": "x", "message": "claude outcome=x rounds=1 tokens_in=5 tokens_out=1"})
+    said = "21:10:15.610 INFO  [8a96c1abdb06] o.s.h.c.ClaudeAssistant : claude outcome=x tokens_in=5 tokens_out=1"  # the Java log
     starts = []
 
     def command(since):
