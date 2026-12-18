@@ -1,19 +1,19 @@
-# Build
-target/
-build/
-.gradle/
+# The Java assistant's build output. Keep these scoped: Horilla ships its own static/build folder.
+/hr-assistant/target/
 *.class
-*.jar
-!**/gradle/wrapper/gradle-wrapper.jar
 # IDE
 .idea/
 *.iml
 .vscode/
-out/
 # Env and secrets
 .env
 *.env
 !.env.example
+# Horilla runtime files
+__pycache__/
+*.py[cod]
+/horilla-hr/media/
+/horilla-hr/staticfiles/
 # OS
 .DS_Store
 Thumbs.db

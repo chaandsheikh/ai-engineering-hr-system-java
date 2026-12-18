@@ -4,43 +4,76 @@ StudyEasy course project: an AI assistant for **Horilla HR**, built in **Java** 
 It is the Java twin of [ai-engineering-hr-system](https://github.com/chaandsheikh/ai-engineering-hr-system),
 where the same assistant is built in Python (FastAPI).
 
+| Looking for | Go to |
+|---|---|
+| The Northwind seed script | [`horilla-hr/northwind_seed.py`](horilla-hr/northwind_seed.py), see step 2 below |
+| The account list | [`docs/northwind-accounts.md`](docs/northwind-accounts.md) |
+| The prompts for every step | `docs/hr-assistant/prompts.md`, added phase by phase from phase 1 |
+
+## What is here
+
+```
+ai-engineering-hr-system-java/
+├── horilla-hr/      Horilla 2.4.0 (Django), with northwind_seed.py
+├── hr-assistant/    the Java assistant (from phase 1)
+└── docs/            account list, architecture page and the phase prompts
+```
+
+## 1. Run Horilla
+
+Needs Docker Desktop.
+
+```powershell
+cd horilla-hr
+docker compose up -d --build
+```
+
+Open http://localhost:8000, click **Initialize Database**, enter the init password from
+`docker-compose.yml` (`DB_INIT_PASSWORD`), and create your admin and company.
+
+Already running Horilla from the Python repo? Use that one, or stop it first: both use port 8000 and the same
+Docker project name.
+
+## 2. Load the Northwind sample data
+
+```powershell
+docker compose exec -T web sh -c "python manage.py shell < northwind_seed.py"
+```
+
+It creates 9 made-up people in two companies, leave policies, weekends and holidays. Safe to run again.
+Every login uses the local test password `Northwind@2026`, for example `maya@northwind.example`
+(12 of 18 Annual Leave days left). The [account list](docs/northwind-accounts.md) has everyone.
+
+## 3. The phases
+
+Each phase is built on its own branch and then merged, so `main` always holds every finished phase.
+The phases follow the [platform roadmap](https://hr-retail-ai-platform.studyeasy.org/), up to P07.
+
+| Phase | Branch | What it adds | Status |
+|---|---|---|---|
+| P00 | `setup-horilla-and-northwind` | Horilla, the Northwind people and the account list | ready |
+| P01, P02 | `phase-01_02-voice-and-claude-tools` | voice and text assistant, then Claude tool calling | next |
+| P03 | `phase-03-rag` | HR policy documents, search and citations | planned |
+| P04 | `phase-04-conversation-memory` | memory and context engineering | planned |
+| P05 | `phase-05-independent-evaluation` | the evaluator and the release gate | planned |
+| P06 | `phase-06-agentic-approvals` | leave requests with a confirm card and the manager's approval | planned |
+| P07 | `phase-07-mcp-agent-sdk` | the assistant's tools as an MCP server | planned |
+
 ## The shape
 
 ```
 Horilla page (AI button + chat panel)
   -> Django bridge inside Horilla (/ai-assistant/ask/, same login)
-    -> hr-assistant (this repo, Spring Boot 4, port 8100)
+    -> hr-assistant (Java, Spring Boot 4, port 8100)
       <-> Claude (Spring AI)        <-> Horilla REST API, as the signed-in user
 ```
 
-- **Horilla stays Python/Django** and runs from the Python repo in Docker. Nothing in Horilla changes.
-- This assistant keeps the **same HTTP contract** as the Python one (`/v1/chat`, `/v1/actions`, `/v1/policies`,
-  headers `X-Assistant-Secret` and `X-Horilla-Token`), so Horilla's AI button works with either.
+- Horilla stays Python/Django. Only the assistant is Java.
+- The assistant keeps the same HTTP contract as the Python one, so Horilla's AI button works with either.
 - Horilla's own permissions decide what each user can see. The model never decides permissions.
 
-## Stack
+## About the Horilla copy
 
-| Topic | Java choice |
-|---|---|
-| Web, config, security | Spring Boot 4, Spring Web MVC, Spring Security filter for the shared secret |
-| Calls to Horilla | `RestClient` with the user's short-lived token |
-| Own database | PostgreSQL + pgvector, Spring Data JPA, Flyway |
-| Claude and tools | Spring AI `ChatClient` + `@Tool` |
-| RAG over HR policies | Spring AI document readers, splitter and `PgVectorStore` |
-| Chat memory | Spring AI `ChatMemory` + a small notes table |
-| Actions with approvals | LangGraph4j (pause for the employee's yes and the manager's approval) |
-| MCP server | Spring AI MCP server |
-| Evaluation | the Python `independent-evaluator` from the Python repo, pointed at this service |
-
-## Phases (one branch each, like the Python repo)
-
-| Branch | What it adds |
-|---|---|
-| `phase-01_02-assistant-and-claude-tools` | Spring Boot skeleton, same contract, Docker beside Horilla, Claude tool calling |
-| `phase-03-rag` | HR policy documents, search and citations |
-| `phase-04-conversation-memory` | memory and context engineering |
-| `phase-05-independent-evaluation` | the evaluator and the release gate |
-| `phase-06-agentic-approvals` | leave requests with a confirm card and the manager's approval |
-| `phase-07-mcp` | the assistant's tools as an MCP server |
-
-Status: the repository is set up; phase 1 is next.
+`horilla-hr/` is a copy of [horilla/horilla-hr](https://github.com/horilla/horilla-hr) at release 2.4.0
+(commit `6c15617b8`), under its own licence (LGPL-2.1, see `horilla-hr/LICENSE`), plus `northwind_seed.py`.
+All people in the sample data are made up; the passwords are for local testing only.
