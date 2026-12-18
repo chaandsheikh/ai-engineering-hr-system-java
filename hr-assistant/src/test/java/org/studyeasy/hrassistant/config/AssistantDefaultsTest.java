@@ -12,7 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
         "ASSISTANT_SHARED_SECRET=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
         "ASSISTANT_DATABASE_URL=jdbc:h2:mem:y",
         // Defaults only: neither a local .env nor a key in the shell may change them.
-        "spring.config.import=optional:file:no-env-file-in-tests[.properties]",
+        "spring.profiles.active=test",
         "ANTHROPIC_API_KEY="})
 class AssistantDefaultsTest {
 

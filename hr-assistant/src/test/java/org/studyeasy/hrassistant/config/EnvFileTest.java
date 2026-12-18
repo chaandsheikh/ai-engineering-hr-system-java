@@ -8,8 +8,8 @@ import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.boot.test.context.SpringBootTest;
 
 /** A .env file works as an environment: application.yml turns its KEY=value lines into settings. */
-@SpringBootTest(classes = EnvFileTest.Config.class, properties =
-        "spring.config.import=optional:file:src/test/resources/env-file-example.txt[.properties]")
+@SpringBootTest(classes = EnvFileTest.Config.class, properties = {"spring.profiles.active=test",
+        "spring.config.import=optional:file:src/test/resources/env-file-example.txt[.properties]"})
 class EnvFileTest {
 
     @Autowired

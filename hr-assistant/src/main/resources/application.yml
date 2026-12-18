@@ -4,9 +4,6 @@ server:
 spring:
   application:
     name: hr-assistant
-  config:
-    # A local .env file (the same one Docker Compose reads) is picked up when it exists.
-    import: optional:file:.env[.properties]
   datasource:
     url: ${assistant.database-url}
     username: ${ASSISTANT_DB_USER:ai_assistant}
@@ -62,3 +59,12 @@ logging:
     org.apache.hc.client5: WARN
   pattern:
     console: "%d{HH:mm:ss.SSS} %-5level [%X{request_id:--}] %logger{20} : %msg%n"
+
+---
+# A local .env file (the same one Docker Compose reads) is picked up when it exists.
+# Tests run with the profile "test", so your own .env never changes a test.
+spring:
+  config:
+    activate:
+      on-profile: "!test"
+    import: optional:file:.env[.properties]

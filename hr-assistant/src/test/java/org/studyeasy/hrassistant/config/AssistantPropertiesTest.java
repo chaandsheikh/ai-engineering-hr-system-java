@@ -44,4 +44,17 @@ class AssistantPropertiesTest {
         var off = new AssistantProperties.Claude(false, "key", "m", "low", 1, 1, 1);
         assertThat(off.active()).isFalse();
     }
+
+    @Test
+    void theApplicationRefusesToStartWithOnePlainMessage() {
+        new org.springframework.boot.test.context.runner.ApplicationContextRunner()
+                .withUserConfiguration(SettingsCheck.class)
+                .withPropertyValues("assistant.shared-secret=", "assistant.database-url=")
+                .run(context -> {
+                    assertThat(context).hasFailed();
+                    assertThat(context.getStartupFailure()).hasRootCauseInstanceOf(IllegalStateException.class)
+                            .rootCause().hasMessageContaining("ASSISTANT_SHARED_SECRET")
+                            .hasMessageContaining("ASSISTANT_DATABASE_URL");
+                });
+    }
 }

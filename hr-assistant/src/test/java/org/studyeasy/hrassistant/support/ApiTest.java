@@ -22,7 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 @SpringBootTest(properties = {
         // A local .env file (yours, with real values) must never change a test.
-        "spring.config.import=optional:file:no-env-file-in-tests[.properties]",
+        "spring.profiles.active=test",
         "assistant.shared-secret=" + Data.SECRET,
         "assistant.database-url=jdbc:h2:mem:hrtest;MODE=PostgreSQL;DB_CLOSE_DELAY=-1",
         "assistant.horilla-host-header=localhost:8000",
