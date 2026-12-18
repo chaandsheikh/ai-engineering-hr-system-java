@@ -1,0 +1,106 @@
+package org.studyeasy.hrassistant.horilla;
+
+import java.io.InterruptedIOException;
+import java.net.SocketTimeoutException;
+import java.util.ArrayList;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.ResourceAccessException;
+import org.springframework.web.client.RestClient;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
+
+/** The only way the assistant reads HR data: Horilla's REST API, as the signed-in user. */
+@Component
+public class HorillaClient {
+
+    private static final Logger log = LoggerFactory.getLogger(HorillaClient.class);
+
+    private final RestClient http;
+    private final JsonMapper json;
+
+    public HorillaClient(RestClient horillaRestClient, JsonMapper json) {
+        this.http = horillaRestClient;
+        this.json = json;
+    }
+
+    private record Raw(int status, String body) {}
+
+    /** GET a Horilla path with the user's token and map every failure to one of our exceptions. */
+    public JsonNode get(String path, String token) {
+        Raw raw;
+        try {
+            raw = http.get()
+                    .uri(path)
+                    .header("Authorization", "Bearer " + token)
+                    .exchange((request, response) -> new Raw(response.getStatusCode().value(),
+                            new String(response.getBody().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (ResourceAccessException e) {
+            if (isTimeout(e)) {
+                log.warn("horilla timeout path={}", path);
+                throw new HorillaException.Unavailable("Horilla took too long to answer.");
+            }
+            log.warn("horilla unreachable path={} error={}", path, e.getCause() == null ? "?" : e.getCause().getClass().getSimpleName());
+            throw new HorillaException.Unavailable("Horilla cannot be reached right now.");
+        }
+
+        log.info("horilla path={} status={}", path, raw.status());
+        JsonNode body = parse(raw.body());
+        if (raw.status() == 200) {
+            if (body == null) {
+                throw new HorillaException.Unavailable("Horilla sent an answer that could not be read.");
+            }
+            return body;
+        }
+        // Horilla uses 401 both for a bad token and, on some views, for "no permission".
+        if (raw.status() == 401 && body != null && body.isObject() && body.has("message")) {
+            throw new HorillaException.NotAllowed("Your Horilla permissions do not include this.");
+        }
+        if (raw.status() == 401) {
+            throw new HorillaException.NotSignedIn("Please sign in to Horilla again.");
+        }
+        if (raw.status() == 403) {
+            throw new HorillaException.NotAllowed("Your Horilla permissions do not include this.");
+        }
+        if (raw.status() == 404) {
+            throw new HorillaException.NotFound("Horilla has no record of that for you.");
+        }
+        throw new HorillaException.Unavailable("Horilla could not answer right now.");
+    }
+
+    /** Collect the "results" of a paginated Horilla list (page numbers, not "next" URLs). */
+    public List<JsonNode> getAll(String path, String token, int maxPages) {
+        List<JsonNode> rows = new ArrayList<>();
+        for (int page = 1; page <= maxPages; page++) {
+            JsonNode data = get(path + "?page=" + page, token);
+            data.path("results").forEach(rows::add);
+            if (data.path("next").asString("").isEmpty()) {
+                break;
+            }
+        }
+        return rows;
+    }
+
+    public List<JsonNode> getAll(String path, String token) {
+        return getAll(path, token, 10);
+    }
+
+    private JsonNode parse(String body) {
+        try {
+            return body == null || body.isBlank() ? null : json.readTree(body);
+        } catch (RuntimeException e) {
+            return null; // not JSON, for example a login page
+        }
+    }
+
+    private static boolean isTimeout(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof SocketTimeoutException || t instanceof InterruptedIOException) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

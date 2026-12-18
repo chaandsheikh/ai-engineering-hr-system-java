@@ -1,0 +1,61 @@
+server:
+  port: 8100
+
+spring:
+  application:
+    name: hr-assistant
+  datasource:
+    url: ${assistant.database-url}
+    username: ${ASSISTANT_DB_USER:ai_assistant}
+    password: ${ASSISTANT_DB_PASSWORD:}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:5}
+      # Fail fast: the bridge gives up after 10 seconds, and chat still works without storage.
+      connection-timeout: 3000
+  jpa:
+    open-in-view: false
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    deserialization:
+      fail-on-unknown-properties: true
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      max-retries: 0   # no retries: the tool loop has its own deadline and a rules fallback
+    tools:
+      # A tool error ends the Claude path (the rules answer instead) instead of going back to the model.
+      throw-exception-on-error: true
+      limits:
+        # The round limit: Claude may ask for at most this many tool calls per question.
+        max-total-tool-calls: ${assistant.claude.max-rounds}
+
+assistant:
+  shared-secret: ${ASSISTANT_SHARED_SECRET:}
+  database-url: ${ASSISTANT_DATABASE_URL:}
+  horilla-base-url: ${HORILLA_BASE_URL:http://web:8000}
+  horilla-host-header: ${HORILLA_HOST_HEADER:}
+  request-timeout-seconds: ${REQUEST_TIMEOUT_SECONDS:10}
+  retention-days: ${RETENTION_DAYS:30}
+  claude:
+    enabled: ${CLAUDE_ENABLED:true}
+    api-key: ${ANTHROPIC_API_KEY:}
+    model: ${CLAUDE_MODEL:claude-sonnet-5-5}
+    effort: ${CLAUDE_EFFORT:low}
+    max-tokens: ${CLAUDE_MAX_TOKENS:1024}
+    max-rounds: ${CLAUDE_MAX_ROUNDS:4}
+    # The whole Claude path, kept under the bridge's 10-second timeout.
+    deadline-seconds: ${CLAUDE_DEADLINE_SECONDS:6.5}
+  voice:
+    enabled: ${VOICE_ENABLED:true}
+    speech-url: ${SPEECH_URL:http://speech:8200}
+    max-bytes: ${VOICE_MAX_BYTES:1000000}
+    max-seconds: ${VOICE_MAX_SECONDS:30}
+    timeout-seconds: ${VOICE_TIMEOUT_SECONDS:20}
+
+logging:
+  level:
+    # At DEBUG the HTTP client prints request headers, which include the user's token.
+    org.apache.hc: WARN
+    org.apache.hc.client5: WARN
+  pattern:
+    console: "%d{HH:mm:ss.SSS} %-5level [%X{request_id:--}] %logger{20} : %msg%n"
