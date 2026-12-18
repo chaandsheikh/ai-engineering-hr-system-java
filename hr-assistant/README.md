@@ -34,7 +34,7 @@ Without Docker: set the values in `.env` (the app reads it), point `HORILLA_BASE
 
 | Container | Networks | Data |
 |---|---|---|
-| `assistant-db` (PostgreSQL 16) | `assistant` only (internal) | `ai_assistant_db` in volume `assistant-pgdata` |
+| `assistant-db` (PostgreSQL 16 + pgvector) | `assistant` only (internal) | `ai_assistant_db` in volume `assistant-pgdata` |
 | `speech` (Python, faster-whisper) | `assistant` only (internal: no internet) | none; the model is inside the image |
 | `hr-assistant` (Java) | `assistant` and Horilla's network | none; Flyway creates the tables at start |
 
@@ -52,6 +52,10 @@ asking is always what Horilla says for that token.
 | `POST /v1/chat` | `{"message"}` in; `{reply, intent, conversation_id, history_saved, route, tools_used}` out |
 | `POST /v1/voice` | the recorded clip as the body (WebM, Ogg or MP4); `{outcome, transcript, reply, ...}` out |
 | `GET /v1/conversations/current` | the caller's own latest conversation |
+| `DELETE /v1/conversations/current` | deletes the caller's own history |
+| `GET/POST /v1/policies`, `GET /v1/policies/{id}`, `POST .../publish`, `.../reindex`, `.../withdraw`, `DELETE /v1/policies/{id}` | policy documents (Phase 3): each asks Horilla for the caller's `employee.add_policy` / `change_policy` / `delete_policy` first |
+
+`/v1/chat` and `/v1/voice` also return `sources` (document, version, section, title) for policy answers. See [`docs/RAG.md`](docs/RAG.md).
 
 Errors are `{"detail": ...}`: 401 not allowed or not signed in, 413 too large, 415 wrong format, 422 bad body, 503
 Horilla or voice unavailable. Voice errors carry `{"detail": {"code", "message"}}`.
@@ -62,6 +66,7 @@ Horilla or voice unavailable. Voice errors carry `{"detail": {"code", "message"}
 
 ```powershell
 ./mvnw verify      # no Docker, no PostgreSQL, no Claude: Horilla, the speech service and Claude are played by fakes
+./mvnw verify -Ppgvector   # needs Docker: a throwaway pgvector PostgreSQL and the real search models (first run downloads about 150 MB); includes the retrieval evaluation
 ```
 
 ## Layout
@@ -77,7 +82,8 @@ src/main/java/org/studyeasy/hrassistant/
   claude/      the only package that uses Spring AI: ClaudeAssistant and the five @Tool methods
   history/     conversation and message tables, store, 30-day retention
   speech/      audio checks and the client of the speech container
-src/main/resources/  application.yml, prompts/system_v2.md, db/migration/V1__conversations.sql
+  policy/      policy documents: reading files, chunks, the two ONNX models, the SQL store, hybrid search, the worker
+src/main/resources/  application.yml, prompts/system_v3.md, db/migration/common/V1, db/migration/postgresql/V2 (pgvector)
 speech/        the Python container that only transcribes
 db/bootstrap.sql   one-time role and database creation
 ```

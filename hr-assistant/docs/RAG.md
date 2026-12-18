@@ -75,7 +75,7 @@ Python phase). Raw report: `docs/evidence/rag_retrieval.md`. Target, fixed befor
 
 | Test run | Result |
 |---|---|
-| `./mvnw verify` (no Docker, no model, no Claude) | 302 passed |
+| `./mvnw verify` (no Docker, no model, no Claude) | 303 passed |
 | `./mvnw verify -Ppgvector` (Docker, real models) | 32 passed |
 
 **Without Claude, the employee's own sentence finds the standard rule.** "How many unused leave days can I carry
@@ -85,7 +85,31 @@ handbook's own words ("annual leave carry over unused days and deadline to use t
 writes as its search words) find 4.3.2 for Maya and 4.3.3 for Aisha. With Claude the question gets the right
 rule; the Java tests for this path use a scripted Claude on the real search (`PolicyClaudePathTest`).
 
-## 4. Differences from Python
+## 4. Live run (own Compose projects `hrjava-p03-*`, Horilla image reused, Northwind seed, Claude off)
+
+Run 18 Dec 2026 against a real Horilla (the assistant built from the repo, the real PDF reader process, the real
+models). Elena was put in a "Policy Publishers" group *and* assigned it for Northwind (`CompanyGroupAssignment`);
+the group alone gave her HTTP 400 from `check-user-level`. Both are data in the throwaway Horilla, not code.
+
+| Step | Result |
+|---|---|
+| Maya opens the policies list / the policies page | 403 from the assistant; the page redirects her to her dashboard. Elena gets the page |
+| Elena uploads the v3.0 PDF | `processing`, then `ready` with 80 sections, version 3.0 suggested; published for London and Berlin |
+| Maya, her own sentence: "How many unused leave days can I carry over, and when must I use them?" | **section 4.3.1** (standard rule, 5 days, 31 December). Not 4.3.2. See section 3 |
+| Maya, handbook words ("annual leave carry over unused days and deadline to use them") | **30 June, section 4.3.2** |
+| Aisha (Berlin), her own sentence | section 4.3.1 |
+| Aisha, handbook words | **31 March, section 4.3.3** |
+| Maya: parking policy | "I can't find that in the policies that apply to you." |
+| Maya: leave left / Jordan's salary | 12 days of Annual Leave; refused (pay) |
+| Elena withdraws it; Maya asks again | "I can't find that..." with both sentences; Elena publishes it again (200) |
+
+So the asked-for result (30 June from 4.3.2 for Maya, 31 March from 4.3.3 for Aisha) was **not** reached with the
+employee's own sentence and no Claude. It is reached with the handbook's own words, which is what Claude's
+search step supplies; that path ran only against a scripted Claude (`PolicyClaudePathTest`).
+The live run found one real bug that the unit tests had hidden: Horilla sends `employee_work_info_id` as text
+("2"), so the first run said "Horilla shows no company for you". Fixed, with a test.
+
+## 5. Differences from Python
 
 | | Python | Java |
 |---|---|---|
@@ -99,7 +123,7 @@ rule; the Java tests for this path use a scripted Claude on the real search (`Po
 | Upload checks | pypdfium2 | PDFBox opens the PDF **in the service process** to check encryption and page count (at most 300 pages, 10 MB). Reading the text is in the separate JVM. A hostile PDF could therefore hurt the open step; it is bounded by the 10 MB limit but not by a time limit |
 | Scanned pages | tesseract | the same command, 60 s limit; installed in the image only. Not available on the development host, so untested here |
 
-## 5. Running it
+## 6. Running it
 
 On an existing database the pgvector extension needs one step by the database admin, after a backup (a fresh
 volume needs nothing):
@@ -114,15 +138,15 @@ docker compose up -d --build
 
 "Policy Publishers" is a Horilla group with add, change and delete *policy*; Elena is in it (data only).
 
-## 6. Not tested
+## 7. Not tested
 
 * Anything with the real Claude: whether it writes the labels as asked, faithfulness of its answers, the
   injection and contradiction attacks against it. Scripted models cover our own checks only.
 * OCR of a scanned PDF (no `tesseract` on the host).
-* Voice with real audio in the live stack.
+* Voice with real audio in the live stack, and the browser panel (clicking through Horilla's page).
 * Load: several questions at once.
 
-## 7. Limits
+## 8. Limits
 
 * A cited answer can still hold an uncited sentence.
 * The cut-off alone cannot tell every unanswerable question apart; Claude and the label check do the rest.

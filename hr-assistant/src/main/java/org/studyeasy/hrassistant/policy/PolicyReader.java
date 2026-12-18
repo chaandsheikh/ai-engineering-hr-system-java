@@ -43,10 +43,12 @@ public class PolicyReader {
         try {
             JsonNode me = horilla.get("/api/v1/employee/employees/" + user.employeeId() + "/", user.token());
             JsonNode record = me.path("employee_work_info_id");
-            if (record.isMissingNode() || record.isNull() || !record.canConvertToInt() || record.asInt() == 0) {
+            // Horilla sends this id as a number or as text ("2"), depending on the record.
+            int recordId = record.isInt() ? record.asInt() : parse(record.asString(""));
+            if (recordId == 0) {
                 return new Reader();
             }
-            JsonNode work = horilla.get("/api/v1/employee/employee-work-information/" + record.asInt() + "/",
+            JsonNode work = horilla.get("/api/v1/employee/employee-work-information/" + recordId + "/",
                     user.token());
             if (work.path("employee_id").asInt(-1) != user.employeeId()) {
                 return new Reader();
@@ -68,6 +70,14 @@ public class PolicyReader {
         CompletableFuture<Boolean> hr = CompletableFuture.supplyAsync(() -> hasPermission(user, ADD));
         Reader profile = readProfile(user);
         return profile.withHr(hr.join());
+    }
+
+    private static int parse(String text) {
+        try {
+            return Integer.parseInt(text.strip());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
     }
 
     private static String blankToNull(String text) {

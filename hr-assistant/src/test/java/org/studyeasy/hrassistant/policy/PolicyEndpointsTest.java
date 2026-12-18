@@ -213,6 +213,16 @@ class PolicyEndpointsTest extends ApiTest {
     }
 
     @Test
+    void horillaMaySendTheWorkRecordIdAsText() throws Exception {
+        grants("add");
+        HORILLA.json("/api/v1/employee/employees/25/", "{\"id\":25,\"employee_work_info_id\":\"7\"}");
+        String body = "{\"doc_key\":\"NW-1\",\"title\":\"T\",\"version\":\"1.0\",\"effective_from\":\"2026-01-01\","
+                + "\"company_id\":4,\"offices\":[],\"contract_types\":[],\"audience\":\"all\"}";
+        MockHttpServletResponse response = call("POST", "/v1/policies/" + ID + "/publish", body);
+        assertThat(detail(response).path("message").asString()).contains("own company"); // the company was found
+    }
+
+    @Test
     void anInvalidDocumentIdIsAnInputError() throws Exception {
         grants("add");
         assertThat(call("GET", "/v1/policies/not-a-uuid", "").getStatus()).isEqualTo(422);
