@@ -1,14 +1,10 @@
-# First scorecards of the Java assistant
+# First scorecards
 
-**Not run yet.** This folder is the marked place for the real results. The main session fills it from real runs
-against the Java test copy; it holds nothing copied from the Python repo.
+Made by this evaluator on the Java assistant, with the real Claude.
 
-| File | Command | Status |
+| File | Run | Result |
 |---|---|---|
-| `quick.md` | `uv run python -m evaluator quick` | not run |
-| `full.md` | `uv run python -m evaluator full` | not run |
-| `carry-over-before.md` | `uv run python -m evaluator carry-over` | not run |
-| `carry-over-after.md` | `break-prompt`, then `carry-over`, then `fix-prompt` | not run |
+| [`quick.md`](quick.md) | 18 Dec 2026, 10 cards, 65 attempts, $0.77 | SHIP |
 
-Copy each run's `runs/<stamp>-<command>/scorecard.md` here, unchanged, with the commit it was run on. If a card fails
-because it is wrong for Java, say so here and in `../POINTING-AT-JAVA.md`: never lower a limit to get a SHIP.
+The carry-over card passed 19 of 20: exactly the 95% limit. The one miss was Claude's time limit, where the rules answered instead.
+The `full` run (40 cards, about $4) has not been made yet.
