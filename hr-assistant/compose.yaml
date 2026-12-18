@@ -1,0 +1,99 @@
+# hr-assistant (Java): its own Compose project with its own PostgreSQL. Nothing here changes Horilla.
+# The project name differs from the Python assistant's ("hr-assistant"), so the two never share
+# containers or volumes. Do not run both at once: both answer to the name hr-assistant on Horilla's network.
+#   cd ../horilla-hr && docker compose up -d          (creates the network horilla-hr_default)
+#   cd ../hr-assistant && docker compose up -d --build
+#
+# Networks:
+#   assistant  private to this project: the app, its database and the speech container.
+#              Internal: nothing on it can reach the internet, and Horilla cannot reach it.
+#   horilla    Horilla's network, joined by the app only, to call web:8000 and to be called
+#              by the bridge as http://hr-assistant:8100. The database never joins it.
+name: hr-assistant-java
+
+services:
+  assistant-db:
+    image: postgres:16
+    environment:
+      # Admin of this instance only; the app logs in as ai_assistant (db/bootstrap.sql).
+      POSTGRES_USER: assistant_admin
+      POSTGRES_PASSWORD: ${ASSISTANT_DB_ADMIN_PASSWORD:?set ASSISTANT_DB_ADMIN_PASSWORD in .env}
+      POSTGRES_DB: postgres
+      AI_ASSISTANT_DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:?set ASSISTANT_DB_PASSWORD in .env}
+    volumes:
+      - assistant-pgdata:/var/lib/postgresql/data
+      # Runs once, on an empty volume: creates role ai_assistant and database ai_assistant_db.
+      - ./db/bootstrap.sql:/docker-entrypoint-initdb.d/10-bootstrap.sql:ro
+    networks: [assistant]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assistant_admin -d postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+    mem_limit: 256m
+
+  # Java cannot run faster-whisper, so this small Python container does only the transcribing.
+  # It is on the internal network only: the audio goes nowhere else.
+  speech:
+    build: ./speech
+    environment:
+      WHISPER_MODEL: ${WHISPER_MODEL:-base.en}
+      WHISPER_CPU_THREADS: ${WHISPER_CPU_THREADS:-2}
+      WHISPER_PRELOAD: ${WHISPER_PRELOAD:-true}
+      # Empty = the built-in domain prompt; set a value to replace it.
+      WHISPER_INITIAL_PROMPT: ${WHISPER_INITIAL_PROMPT:-}
+    networks: [assistant]
+    restart: unless-stopped
+    mem_limit: 768m
+
+  hr-assistant:
+    build: .
+    environment:
+      # The password is passed separately, so the URL has nothing secret in it.
+      ASSISTANT_DATABASE_URL: jdbc:postgresql://assistant-db:5432/ai_assistant_db
+      ASSISTANT_DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:?set ASSISTANT_DB_PASSWORD in .env}
+      ASSISTANT_SHARED_SECRET: ${ASSISTANT_SHARED_SECRET:?set ASSISTANT_SHARED_SECRET in .env}
+      HORILLA_BASE_URL: ${HORILLA_BASE_URL:-http://web:8000}
+      HORILLA_HOST_HEADER: ${HORILLA_HOST_HEADER:-localhost:8000}
+      # Phase 2: Claude tool calling. Without ANTHROPIC_API_KEY the rules answer alone.
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
+      CLAUDE_ENABLED: ${CLAUDE_ENABLED:-true}
+      CLAUDE_EFFORT: ${CLAUDE_EFFORT:-low}
+      CLAUDE_MAX_TOKENS: ${CLAUDE_MAX_TOKENS:-1024}
+      CLAUDE_MAX_ROUNDS: ${CLAUDE_MAX_ROUNDS:-4}
+      CLAUDE_DEADLINE_SECONDS: ${CLAUDE_DEADLINE_SECONDS:-6.5}
+      REQUEST_TIMEOUT_SECONDS: ${REQUEST_TIMEOUT_SECONDS:-10}
+      RETENTION_DAYS: ${RETENTION_DAYS:-30}
+      VOICE_ENABLED: ${VOICE_ENABLED:-true}
+      SPEECH_URL: http://speech:8200
+      VOICE_MAX_BYTES: ${VOICE_MAX_BYTES:-1000000}
+      VOICE_MAX_SECONDS: ${VOICE_MAX_SECONDS:-30}
+      VOICE_TIMEOUT_SECONDS: ${VOICE_TIMEOUT_SECONDS:-20}
+    ports:
+      # Loopback only, for local tests. The browser never calls the assistant (the bridge does);
+      # remove this line in production.
+      - "127.0.0.1:${ASSISTANT_PORT:-8100}:8100"
+    networks:
+      assistant: {}
+      horilla:
+        aliases: [hr-assistant]
+    depends_on:
+      assistant-db:
+        condition: service_healthy
+      speech:
+        condition: service_started
+    restart: unless-stopped
+    mem_limit: 768m
+
+volumes:
+  assistant-pgdata:
+
+networks:
+  assistant:
+    internal: true
+  horilla:
+    # Horilla's network. Another name only if Horilla runs under another Compose project name.
+    name: ${HORILLA_NETWORK:-horilla-hr_default}
+    external: true
