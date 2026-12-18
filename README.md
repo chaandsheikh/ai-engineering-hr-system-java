@@ -8,7 +8,7 @@ where the same assistant is built in Python (FastAPI).
 |---|---|
 | The Northwind seed script | [`horilla-hr/northwind_seed.py`](horilla-hr/northwind_seed.py), see step 2 below |
 | The account list | [`docs/northwind-accounts.md`](docs/northwind-accounts.md) |
-| The prompts for every step | [`docs/hr-assistant/prompts.md`](docs/hr-assistant/prompts.md), phases 1 to 5 so far |
+| The prompts for every step | [`docs/hr-assistant/prompts.md`](docs/hr-assistant/prompts.md), phases 1 to 6 so far |
 | The independent evaluator and the release gate | [`independent-evaluator/README.md`](independent-evaluator/README.md) |
 
 ## What is here
@@ -65,6 +65,9 @@ ask "How many annual leave days do I have left?" (answer: 12). Asking for Jordan
   the rules do not handle, through Spring AI, with five read-only tools and the policy search. It also remembers the
   chat (phase 4): "What about the second one?" works, a quiet chat is forgotten after 30 minutes, at logout and by
   **Clear chat**.
+- With a key, it can also act (phase 6), on three things only: type "I need 21 and 22 December off" and a card shows
+  exactly what will be sent (Annual Leave, 2 working days, 12 to 10); only your yes sends it, once. Your manager gets
+  his own card and approves or rejects. Details and the safety rules: [`hr-assistant/docs/ACTIONS.md`](hr-assistant/docs/ACTIONS.md).
 - The microphone button sends your voice to a small Python container (`hr-assistant/speech`) that only turns audio
   into text. It has no internet, and audio is never stored.
 - Already running the Python assistant from the other repo? Stop it first: it uses the same port 8100 and the same
@@ -84,8 +87,8 @@ The phases follow the [platform roadmap](https://hr-retail-ai-platform.studyeasy
 | P01, P02 | `phase-01_02-voice-and-claude-tools` | voice and text assistant, then Claude tool calling | ready |
 | P03 | `phase-03-rag` | HR policy documents, hybrid search and citations ([`docs/RAG.md`](hr-assistant/docs/RAG.md)) | ready |
 | P04 | `phase-04-conversation-memory` | memory and context engineering ([`docs/MEMORY.md`](hr-assistant/docs/MEMORY.md)) | ready |
-| P05 | `phase-05-independent-evaluation` | the evaluator and the release gate ([`independent-evaluator`](independent-evaluator/README.md)) | built |
-| P06 | `phase-06-agentic-approvals` | leave requests with a confirm card and the manager's approval | planned |
+| P05 | `phase-05-independent-evaluation` | the evaluator and the release gate ([`independent-evaluator`](independent-evaluator/README.md)) | ready |
+| P06 | `phase-06-agentic-approvals` | leave requests with a confirm card and the manager's approval ([`docs/ACTIONS.md`](hr-assistant/docs/ACTIONS.md)) | built |
 | P07 | `phase-07-mcp-agent-sdk` | the assistant's tools as an MCP server | planned |
 
 ## The shape

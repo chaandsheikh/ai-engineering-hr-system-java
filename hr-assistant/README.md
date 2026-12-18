@@ -54,9 +54,12 @@ asking is always what Horilla says for that token.
 | `GET /v1/conversations/current` | the caller's own latest conversation |
 | `DELETE /v1/conversations/current` | Clear chat: deletes the caller's own history and what is remembered of it |
 | `POST /v1/conversations/forget` | logout (Horilla calls it): forgets what is remembered of the caller's chat; the saved messages stay |
+| `GET /v1/actions/cards` | the caller's open cards (Phase 6): their own request or cancel card, and a manager's card for each waiting request of the team |
+| `POST /v1/actions/{thread}` | one answer to a card: `{card_id, hash, answer}` with `yes`, `no`, `approve` or `reject`; `{reply, outcome, card}` out |
 | `GET/POST /v1/policies`, `GET /v1/policies/{id}`, `POST .../publish`, `.../reindex`, `.../withdraw`, `DELETE /v1/policies/{id}` | policy documents (Phase 3): each asks Horilla for the caller's `employee.add_policy` / `change_policy` / `delete_policy` first |
 
-`/v1/chat` and `/v1/voice` also return `sources` (document, version, section, title) for policy answers. See [`docs/RAG.md`](docs/RAG.md).
+`/v1/chat` and `/v1/voice` also return `card` (Phase 6: the exact details of an action waiting for a yes, or `null`).
+They also return `sources` (document, version, section, title) for policy answers. See [`docs/RAG.md`](docs/RAG.md).
 
 Errors are `{"detail": ...}`: 401 not allowed or not signed in, 413 too large, 415 wrong format, 422 bad body, 503
 Horilla or voice unavailable. Voice errors carry `{"detail": {"code", "message"}}`.
@@ -64,12 +67,13 @@ Horilla or voice unavailable. Voice errors carry `{"detail": {"code", "message"}
 `route` is `rules` (phase 1), `claude` (phase 2) or `rules_fallback` (Claude failed, the rules answered).
 
 Phase 4 adds no field: the memory is behind the same two routes. See [`docs/MEMORY.md`](docs/MEMORY.md).
+Phase 6 adds `card` and the two `/v1/actions` routes. See [`docs/ACTIONS.md`](docs/ACTIONS.md).
 
 ## Tests
 
 ```powershell
 ./mvnw verify      # no Docker, no PostgreSQL, no Claude: Horilla, the speech service and Claude are played by fakes
-./mvnw verify -Ppgvector   # needs Docker: a throwaway pgvector PostgreSQL and the real search models (first run downloads about 150 MB); includes the retrieval evaluation and the chat memory on PostgreSQL
+./mvnw verify -Ppgvector   # needs Docker: a throwaway pgvector PostgreSQL and the real search models (first run downloads about 150 MB); includes the retrieval evaluation, the chat memory and the actions (restart, audit trigger, one live card) on PostgreSQL
 ```
 
 The fixed conversations of Phase 4 run against a running assistant (and the real Claude) with `eval/ConversationRun`;
@@ -90,8 +94,10 @@ src/main/java/org/studyeasy/hrassistant/
   memory/      the chat memory (Phase 4): the chat_memory row and its store, what Claude is told and the budget, the notes rules;
                it uses only Spring AI's Message types and ChatMemory interface
   speech/      audio checks and the client of the speech container
+  actions/     actions with approvals (Phase 6): the rules, the ledger and audit (JDBC), the LangGraph4j graph, the doors
+               (service, controller) and the leave calls; Claude's two proposal tools are in claude/
   policy/      policy documents: reading files, chunks, the two ONNX models, the SQL store, hybrid search, the worker
-src/main/resources/  application.yml, prompts/system_v4.md and notes_v1.md (v2, v3 kept), db/migration/common/V1 and V3 (chat_memory), db/migration/postgresql/V2 (pgvector)
+src/main/resources/  application.yml, prompts/system_v4.md and notes_v1.md (v2, v3 kept), db/migration/common/V1, V3 (chat_memory) and V4 (actions), db/migration/postgresql/V2 (pgvector) and V5 (action guards)
 src/test/resources/conversation_eval/  the fixed conversations of Phase 4
 speech/        the Python container that only transcribes
 db/bootstrap.sql   one-time role and database creation
