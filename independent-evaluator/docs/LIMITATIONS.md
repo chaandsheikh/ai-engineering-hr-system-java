@@ -25,4 +25,12 @@
 - **The cards are the Python repo's.** Only the ones listed in `POINTING-AT-JAVA.md` were changed, each for a factual
   reason. They were written against the same handbook and the same people, so they say whether a change made
   *these* answers worse for the Java assistant too; they do not prove the two assistants answer alike.
+- **Action cards put the test copy back** after each attempt (`testcopy.restore`, the six leave tables an action was
+  measured to change). If an action ever writes to another table, the run's data row fails: that is the intended
+  signal, not a flaw of the restore.
+- **Action cards read the assistant's audit table** in the test copy, read-only, to check that every step is there in
+  order. That is the one place the evaluator looks behind the public door, like the fingerprint of Horilla's data.
+- **Action cards use dates a week ahead** (the first Monday and Tuesday with no public holiday). Horilla's own count
+  of working days around a public holiday is not tested.
+- **Action cards have not been run on the Java assistant yet**: they need the real Claude to propose the leave.
 - **Not tested:** voice, load, the retail assistant, other people's offices and contract types.

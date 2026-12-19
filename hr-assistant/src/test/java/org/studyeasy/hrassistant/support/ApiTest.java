@@ -32,6 +32,8 @@ import tools.jackson.databind.json.JsonMapper;
         "assistant.request-timeout-seconds=2",
         "assistant.policy.worker=false",
         "assistant.policy.files-dir=target/test-policy-files",
+        // The action pauses are kept in memory here; ActionsDatabaseTest keeps them in PostgreSQL.
+        "assistant.actions.checkpoints=memory",
         "assistant.claude.api-key=",
         "spring.ai.anthropic.api-key="})
 @AutoConfigureMockMvc

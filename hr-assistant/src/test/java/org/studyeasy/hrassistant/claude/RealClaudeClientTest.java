@@ -58,7 +58,10 @@ class RealClaudeClientTest extends ApiTest {
         assertThat(body.path("route").asString()).isEqualTo("claude");
         assertThat(body.path("reply").asString()).isEqualTo("You have 12 days of Annual Leave left.");
         assertThat(body.path("tools_used").get(0).asString()).isEqualTo("get_my_leave_balance");
-        assertThat(ANTHROPIC.seen()).hasSize(2);
+        // The tool round trip is two requests. The chat notes are written in the background and may add a call of
+        // their own after the answer; any other request would be a call too many.
+        assertThat(ANTHROPIC.seen().stream().filter(s -> !new String(s.body()).contains("You keep short notes")))
+                .hasSize(2);
 
         String first = new String(ANTHROPIC.seen().get(0).body());
         for (String tool : new String[] {"get_my_leave_balance", "get_my_leave_requests", "get_my_profile",

@@ -23,6 +23,16 @@ class NotesRulesTest {
         assertThat(state.facts()).containsExactly("can't take Friday 18 December");
     }
 
+    @Test
+    void aDateCanBuildOnTheTopicFromAnEarlierMessage() {
+        // "December" was said in the first message, which is already noted as the topic.
+        State old = new State("days off in December", List.of("2 days", "5 days"), List.of());
+        var proposal = new Proposal("days off in December", List.of("2 days", "5 days"),
+                List.of("can't take Friday 18 December"), null);
+        State state = NotesRules.merge(old, proposal, "I can't take Friday the 18th.");
+        assertThat(state.facts()).containsExactly("can't take Friday 18 December");
+    }
+
     @ParameterizedTest
     @NullSource
     @ValueSource(strings = {"7 days would be used", "prefers Monday", "has 5 days left",

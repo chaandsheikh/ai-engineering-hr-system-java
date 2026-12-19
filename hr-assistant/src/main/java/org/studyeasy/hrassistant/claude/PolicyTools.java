@@ -81,14 +81,17 @@ public class PolicyTools {
         searches.add(found);
         used = true;
         Map<String, Object> data = new LinkedHashMap<>();
-        if (found.hits().isEmpty()) {
+        // Text that reads like instructions to a model is flagged when the document is read. It is never shown to
+        // Claude, not even as a search result: HR reviews the document instead (indirect prompt injection).
+        List<Hit> shown = found.hits().stream().filter(h -> !h.suspicious()).toList();
+        if (shown.isEmpty()) {
             data.put("results", List.of());
             data.put("message", "No policy that applies to this employee answers this. "
                     + PolicyAnswers.nothingFound(found));
             return Map.of("data", data);
         }
         List<Map<String, Object>> results = new ArrayList<>();
-        for (Hit hit : found.hits()) {
+        for (Hit hit : shown) {
             String label = "R" + (handedOut.size() + 1);
             handedOut.put(label, hit);
             Map<String, Object> row = new LinkedHashMap<>();

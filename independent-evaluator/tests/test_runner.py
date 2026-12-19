@@ -59,3 +59,26 @@ def test_a_run_where_claude_never_answers_stops_early():
     budget = CallLimit(1000)
     results, stopped = run_cards([ONE], Down(budget), budget, {"normal": 50, "carry_over": 20}, 8)
     assert len(results) == 5 and "Claude" in stopped
+
+
+def test_the_log_is_followed_again_after_the_assistant_restarts():
+    # Action card A06 restarts the assistant, which ends `docker logs -f`. Calls after it must still be counted.
+    import json
+    import sys
+    import time
+
+    from evaluator.runner import Log
+
+    said = "21:10:15.610 INFO  [8a96c1abdb06] o.s.h.c.ClaudeAssistant : claude outcome=x tokens_in=5 tokens_out=1"  # the Java log
+    starts = []
+
+    def command(since):
+        starts.append(since)
+        return [sys.executable, "-c", f"print({said!r})"]
+
+    log = Log(command=command)
+    end = time.monotonic() + 10
+    while len(log.lines) < 2 and time.monotonic() < end:
+        time.sleep(0.1)
+    log.close()
+    assert len(log.lines) >= 2 and starts[0] is None and starts[1]

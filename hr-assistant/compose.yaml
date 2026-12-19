@@ -79,6 +79,8 @@ services:
       POLICY_FILES_DIR: /policy-files
       POLICY_MODEL_CACHE: /models
       POLICY_PRELOAD: ${POLICY_PRELOAD:-true}
+      # Phase 6: how long a confirm card is valid. The pauses of an action are saved in assistant-db.
+      ACTION_CARD_MINUTES: ${ACTION_CARD_MINUTES:-10}
     volumes:
       - policy-models:/models
       - policy-files:/policy-files
