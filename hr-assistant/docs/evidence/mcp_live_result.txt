@@ -1,0 +1,23 @@
+# Phase 7 live run, 19 Dec 2026: the real Python 'mcp' 2.4.0 client + Playwright (Edge) + real Horilla 2.4.0 + the Java hr-mcp in Docker
+# (Maya 12 days, Ravi 18, from the Northwind seed). The script is mcp_live_check.py (see docs/MCP.md)
+PASS  1a unknown client gets 401 with the resource metadata address  Bearer resource_metadata="http://localhost:18240/.well-known/oauth-protected-resource/mcp", scope="hr.leave.read"
+PASS  1b discovery: resource, issuer, S256 only, iss supported  {"resource": "http://localhost:18240/mcp", "authorization_servers": ["http://localhost:18240"], "scopes_supported": ["hr.leave.read"], "bearer_methods_supported": ["header"], "resource_name": "Hor
+PASS  2a the real client registered, signed in and lists three tools  ['get_leave_balance', 'list_my_requests', 'get_my_profile']
+PASS  2b Horilla's page named the app, the person and where the answer goes  Authorise access |  | Claude Code (live check) wants to use the Horilla HR tools as you. |  | Signed in as maya@northwind.example. The answer goes back to localhost:33418. |  | It wil
+PASS  2c every tool is annotated read-only  [True, True, True]
+PASS  2d Maya reads 12 days of Annual Leave  {"balances": [{"leave_type": "Annual Leave", "available_days": 12}, {"leave_type": "Sick Leave", "available_days": 10}]}
+PASS  2e Maya's profile has job, department, manager, location, joined and no name or pay  {"job": "Customer Success Specialist", "department": "Customer Success", "manager": "Jordan Lee", "location": "London", "joined": "2024-04-01"}
+PASS  2f list_my_requests answers with the cap flag  {"requests": [{"leave_type": "Annual Leave", "start_date": "2026-08-17", "end_date": "2026-08-19", "days": 3, "status": "approved"}, {"leave_type": "Annual Leave", "start_date": "2026-03-09", "end_dat
+PASS  2g the client holds OUR token, not Horilla's (no JWT, no refresh token)  43 chars
+PASS  3 a second client as Ravi reads 18 (and never Maya's 12)  {"balances": [{"leave_type": "Annual Leave", "available_days": 18}, {"leave_type": "Sick Leave", "available_days": 10}]}
+PASS  3b Ravi asking for Maya's data by id is refused  These tools take no person, id or role; they read your own data.
+PASS  4 asking for a write: error, no such tool, nothing changed in Horilla  There is no such tool. Only get_my_profile, get_leave_balance and list_my_requests exist. | requests 2 -> 2
+PASS  5a our token is useless at Horilla's own API  401
+PASS  5b our token is not the bridge secret  401
+PASS  5c a changed token is refused  401
+PASS  5d (control) the same token still works at hr-mcp  200
+PASS  6 after Maya logs out of Horilla her client gets 401; Ravi's is untouched  401 / 200
+INFO  7 a client that only speaks 2025-11-25 and sends initialize: HTTP 400 {"jsonrpc":"2.0","id":1,"error":{"code":-32020,"message":"Missing required header: Mcp-Method"}}
+INFO  7b the same client asking tools/list without initialize: HTTP 400 {"jsonrpc":"2.0","id":2,"error":{"code":-32020,"message":"Missing required header: Mcp-Method"}}
+PASS  6b the real client does not read again without a new sign-in  asked to sign in again (ExceptionGroup)
+18 of 18 checks passed
