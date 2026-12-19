@@ -94,6 +94,11 @@ The stock `MessageChatMemoryAdvisor` is not used, because it replays old turns a
 writes every answer back before our checks have judged it, and cannot cut to a budget that counts the rules and the
 tools. So choosing what is sent, the cutting order, the notes and saving after the checks are our own small classes.
 
+**`ChatMemory` is on its way out.** Spring AI 2.1 marks it, its repositories and `MessageChatMemoryAdvisor` as deprecated and will
+remove them in 3.0; [Session Memory](https://docs.spring.io/spring-ai/reference/memory/chat-memory.html) replaces them. Nothing
+breaks here: the chat path uses our own classes, and only `EmployeeChatMemory` implements the old interface. When you move to
+Spring AI 3, drop that class or put it behind Session Memory.
+
 ## 4. The token budget
 
 `CONTEXT_TOKEN_BUDGET=4000`, for Claude's first call. This question's tool results come on top and are never cut.
