@@ -22,6 +22,10 @@ spring:
     deserialization:
       fail-on-unknown-properties: true
   ai:
+    mcp:
+      server:
+        # The MCP starter is on the classpath for hr-mcp (HrMcpApplication, profile "mcp"); the assistant itself never opens /mcp.
+        enabled: false
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
       max-retries: 0   # no retries: the tool loop has its own deadline and a rules fallback

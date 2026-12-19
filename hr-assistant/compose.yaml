@@ -50,6 +50,8 @@ services:
 
   hr-assistant:
     build: .
+    # One image for both: hr-mcp (below) is the same jar with a second main class, so Compose builds it once.
+    image: hr-assistant-java-app:latest
     environment:
       # The password is passed separately, so the URL has nothing secret in it.
       ASSISTANT_DATABASE_URL: jdbc:postgresql://assistant-db:5432/ai_assistant_db
@@ -100,6 +102,52 @@ services:
     restart: unless-stopped
     # Two ONNX models (off-heap) next to the JVM heap, and the file reader's own JVM while it works.
     mem_limit: 1536m
+
+  hr-mcp:
+    # Phase 7: the Horilla MCP server (docs/MCP.md). The same image and jar, a second main class
+    # (org.studyeasy.hrmcp.HrMcpApplication) on its own port. It is started only with the profile "mcp"
+    # (COMPOSE_PROFILES=mcp in .env), so a stack without it is exactly the Phase 6 stack. It loads no search model,
+    # no Claude client and no speech: it needs Horilla and its own tables in assistant-db.
+    image: hr-assistant-java-app:latest
+    build: .
+    profiles: ["mcp"]
+    entrypoint: ["java", "-XX:MaxRAMPercentage=70", "-Dloader.main=org.studyeasy.hrmcp.HrMcpApplication",
+                 "-cp", "app.jar", "org.springframework.boot.loader.launch.PropertiesLauncher"]
+    environment:
+      ASSISTANT_DATABASE_URL: jdbc:postgresql://assistant-db:5432/ai_assistant_db
+      ASSISTANT_DB_PASSWORD: ${ASSISTANT_DB_PASSWORD:?set ASSISTANT_DB_PASSWORD in .env}
+      ASSISTANT_SHARED_SECRET: ${ASSISTANT_SHARED_SECRET:?set ASSISTANT_SHARED_SECRET in .env}
+      HORILLA_BASE_URL: ${HORILLA_BASE_URL:-http://web:8000}
+      HORILLA_HOST_HEADER: ${HORILLA_HOST_HEADER:-localhost:8000}
+      MCP_PORT: "8200"
+      # The OAuth issuer and resource: what a client like Claude Code uses to reach this server.
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-http://localhost:8200}
+      # Where the person's browser finds Horilla's consent page ("Authorise access").
+      HORILLA_PUBLIC_URL: ${HORILLA_PUBLIC_URL:-http://localhost:8000}
+      MCP_ALLOWED_HOSTS: ${MCP_ALLOWED_HOSTS:-}
+      MCP_ALLOWED_REDIRECTS: ${MCP_ALLOWED_REDIRECTS:-}
+      MCP_SESSION_MINUTES: ${MCP_SESSION_MINUTES:-55}
+      MCP_TOOL_TIMEOUT_SECONDS: ${MCP_TOOL_TIMEOUT_SECONDS:-5}
+      MCP_CALLS_PER_MINUTE: ${MCP_CALLS_PER_MINUTE:-30}
+      DB_POOL_SIZE: "3"
+    ports:
+      # Loopback only. A temporary tunnel for ChatGPT goes to a test copy, never to this.
+      - "127.0.0.1:${MCP_HOST_PORT:-8200}:8200"
+    networks:
+      assistant: {}
+      horilla:
+        aliases: [hr-mcp]
+    depends_on:
+      assistant-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fs", "http://127.0.0.1:8200/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 40s
+      retries: 3
+    restart: unless-stopped
+    mem_limit: 384m
 
 volumes:
   assistant-pgdata:

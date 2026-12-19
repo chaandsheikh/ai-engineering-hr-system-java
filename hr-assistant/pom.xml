@@ -18,6 +18,8 @@
 
     <properties>
         <java.version>25</java.version>
+        <!-- Phase 7: the jar has two main classes (the assistant and the MCP server); the jar starts the assistant. -->
+        <start-class>org.studyeasy.hrassistant.HrAssistantApplication</start-class>
         <spring-ai.version>2.1.1</spring-ai.version>
         <onnxruntime.version>1.21.1</onnxruntime.version>
         <djl.version>0.36.0</djl.version>
@@ -110,6 +112,13 @@
             <groupId>org.bsc.langgraph4j</groupId>
             <artifactId>langgraph4j-postgres-saver</artifactId>
             <version>${langgraph4j.version}</version>
+        </dependency>
+
+        <!-- Phase 7: the Horilla MCP server (streamable HTTP, stateless). hr-assistant itself keeps it switched off
+             (spring.ai.mcp.server.enabled=false); the second main class HrMcpApplication switches it on. -->
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-starter-mcp-server-webmvc</artifactId>
         </dependency>
 
         <dependency>

@@ -1,0 +1,45 @@
+# The Horilla MCP server (docs/MCP.md): HrMcpApplication starts with this profile. It shares the assistant's settings
+# (database, shared secret, Horilla address) and adds its own below.
+server:
+  port: ${MCP_PORT:8200}
+
+spring:
+  application:
+    name: hr-mcp
+  datasource:
+    hikari:
+      # The database role allows 10 connections in all; the assistant keeps 5.
+      maximum-pool-size: ${DB_POOL_SIZE:3}
+  autoconfigure:
+    # No Claude client here: the server only needs Horilla and its own tables.
+    exclude:
+      - org.springframework.ai.model.anthropic.autoconfigure.AnthropicChatAutoConfiguration
+  ai:
+    mcp:
+      server:
+        enabled: true
+        # MCP 2026-07-28: no session and no initialize, every request carries its own protocol version.
+        protocol: MODERN
+        name: horilla-hr
+        version: 0.7.0
+        instructions: >-
+          Read-only Horilla HR tools for the employee who signed in. They show that person's own profile, leave balance
+          and leave requests and nothing about anyone else. They cannot request, approve, cancel or change leave: leave
+          requests are made in the AI assistant panel inside Horilla, where a confirm card asks first.
+        modern:
+          mcp-endpoint: /mcp
+          max-request-size: 64KB
+
+mcp:
+  # The OAuth issuer and, with /mcp, the one resource every token is made for: what a client like Claude Code uses.
+  public-url: ${MCP_PUBLIC_URL:http://localhost:8200}
+  # Where the person's browser finds Horilla's consent page ("Authorise access").
+  horilla-public-url: ${HORILLA_PUBLIC_URL:http://localhost:8000}
+  # Extra Host names this server answers to (a tunnel); localhost and hr-mcp always. Comma separated.
+  allowed-hosts: ${MCP_ALLOWED_HOSTS:}
+  # Redirect addresses a client may register besides http://localhost, 127.0.0.1 and [::1]. Comma separated.
+  allowed-redirects: ${MCP_ALLOWED_REDIRECTS:}
+  session-minutes: ${MCP_SESSION_MINUTES:55}
+  tool-timeout-seconds: ${MCP_TOOL_TIMEOUT_SECONDS:5}
+  calls-per-minute: ${MCP_CALLS_PER_MINUTE:30}
+  max-input-bytes: ${MCP_MAX_INPUT_BYTES:1024}
