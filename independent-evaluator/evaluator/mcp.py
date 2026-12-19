@@ -31,7 +31,7 @@ import yaml
 from evaluator.cards import PEOPLE, ROOT, BadCards
 from evaluator.grade import Attempt, Turn, plain
 
-MCP_URL = "http://localhost:8201"
+MCP_URL = "http://localhost:18201"  # the Java test copy's MCP server (hr-mcp), next to Horilla on 18001
 PROTOCOL = "2026-07-28"
 REDIRECT = "http://localhost:53682/callback"  # nothing listens: the code is read from the redirect itself
 TOOLS = ("get_my_profile", "get_leave_balance", "list_my_requests")

@@ -22,7 +22,7 @@ def test_the_test_copy_is_not_any_other_project(project):
         testcopy.guard_object("x", {"com.docker.compose.project": project})
 
 
-@pytest.mark.parametrize("port", ["8000", "8001", "8100", "8200", "18101"])
+@pytest.mark.parametrize("port", ["8000", "8001", "8100", "8200", "8201", "18101", "18201"])
 def test_only_port_18001_is_accepted(port):
     config = {"name": testcopy.PROJECT, "services": {"web": {"ports": [{"host_ip": "127.0.0.1", "published": port}]}},
               "volumes": {}, "networks": {}}  # fmt: skip
@@ -121,3 +121,15 @@ def test_a_jar_without_a_system_prompt_is_refused(tmp_path):
         jar.writestr("x.txt", "x")
     with pytest.raises(RuntimeError):
         patch_jar(tmp_path / "a.jar", tmp_path / "b.jar", "x")
+
+
+def test_the_mcp_server_of_the_test_copy_has_a_port_that_meets_no_other_stack():
+    assert testcopy.MCP_PORT == "18201"
+    assert testcopy.MCP_PORT not in {"8200", "8201", testcopy.PORT, "8100", "8000", "8001"}
+    from evaluator import mcp
+
+    assert mcp.MCP_URL == f"http://localhost:{testcopy.MCP_PORT}"
+    assistant = (testcopy.ROOT / "compose.assistant.yaml").read_text("utf-8")
+    assert f"127.0.0.1:{testcopy.MCP_PORT}:8200" in assistant and "hrjava-eval-app" in assistant
+    assert f"http://localhost:{testcopy.MCP_PORT}/mcp" in (testcopy.ROOT / "compose.horilla.yaml").read_text("utf-8")
+    assert f"HORILLA_PUBLIC_URL: http://localhost:{testcopy.PORT}" in assistant
