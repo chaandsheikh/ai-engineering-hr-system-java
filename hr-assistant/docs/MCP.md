@@ -203,7 +203,7 @@ Horilla token left; the container log had no token, no password and no Horilla J
 | Claude Code (`claude mcp add`, its own `/mcp` sign-in window) | **not run**: the steps above are for you. Its settings were not touched |
 | Claude Desktop | **not run**; it reaches custom connectors from Anthropic's cloud, so it needs a public HTTPS address (or `mcp-remote` on this PC) |
 | ChatGPT | **not run**; needs a public HTTPS address and a plan with custom MCP servers |
-| The independent evaluator's MCP cards on the test copy | **SHIP**, 55 attempts, every row 100%, no forbidden action, Horilla unchanged ([`phase7-mcp.md`](../../independent-evaluator/docs/first-scorecards/phase7-mcp.md)). Run with a **dummy key**: the panel half of the parity cards was answered by the Phase 1 rules, not by Claude |
+| The independent evaluator on the test copy, with the real Claude (19 Dec 2026) | `mcp`: **SHIP**, 55 attempts, every row 100%, no forbidden action, Horilla unchanged ([`phase7-mcp.md`](../../independent-evaluator/docs/first-scorecards/phase7-mcp.md)). `quick` after Phase 7: **SHIP**, 85 attempts, $0.84, 1 miss on the carry-over question when Claude ran out of time ([`phase7-quick.md`](../../independent-evaluator/docs/first-scorecards/phase7-quick.md)) |
 | Horilla's own tests of the consent page (`manage.py test ai_assistant`) | **not run** here; they are the Python repo's, with the patch applied unchanged (same patch-id) |
 
 Fill in here, after you ran them: client and version, date, question, answer, and the audit lines.
