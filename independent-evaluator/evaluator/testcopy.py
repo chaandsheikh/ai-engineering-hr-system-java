@@ -17,7 +17,8 @@ from evaluator.cards import PEOPLE, ROOT
 from evaluator.runner import CONTAINER, URL, sign_in
 
 PROJECT = "hrjava-eval"
-PORT = "18001"  # the only port of the test copy, on 127.0.0.1: Horilla's. The assistant has none.
+PORT = "18001"  # Horilla's port, on 127.0.0.1. The assistant has none.
+MCP_PORT = "18201"  # the MCP server's (Phase 7): not 8200 (the normal stack), not 8201 (the Python test copy), not 18001
 LABEL = "com.docker.compose.project"
 WEB, DB = f"{PROJECT}-web-1", f"{PROJECT}-db-1"
 STATE = ROOT / ".test-copy.json"
@@ -54,7 +55,8 @@ def check_isolated(config: dict) -> None:
             need(not item.get("external") and item["name"].startswith(PROJECT + "_"), f"{kind} {key}")
     for name, service in config["services"].items():
         for port in service.get("ports", []):
-            need(port.get("host_ip") == "127.0.0.1" and port.get("published") == PORT, f"port of {name}")
+            allowed = MCP_PORT if name == "hr-mcp" else PORT
+            need(port.get("host_ip") == "127.0.0.1" and port.get("published") == allowed, f"port of {name}")
         for volume in service.get("volumes", []):
             if volume["type"] == "bind":
                 need(volume.get("read_only"), f"a folder of {name}")

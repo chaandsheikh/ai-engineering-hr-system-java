@@ -11,6 +11,20 @@ services:
       assistant: {}
       default:
         aliases: [hr-assistant]
+  hr-mcp:
+    # Phase 7: the MCP server, always on in the test copy, on its own port so it cannot collide with the normal stack
+    # (8200) or the Python test copy (8201). The evaluator signs in through it like Claude Code would: OAuth, and
+    # Horilla's own login on 18001.
+    profiles: !reset []
+    ports: !override ["127.0.0.1:18201:8200"]
+    environment:
+      MCP_PUBLIC_URL: ${MCP_PUBLIC_URL:-http://localhost:18201}
+      HORILLA_PUBLIC_URL: http://localhost:18001
+    restart: "no"
+    networks: !override
+      assistant: {}
+      default:
+        aliases: [hr-mcp]
 # Never the normal stack's network.
 networks:
   horilla: !reset null

@@ -45,6 +45,7 @@ uv run python -m evaluator reset           # a fresh test copy; about 10 minutes
 uv run python -m evaluator quick           # 10 cards
 uv run python -m evaluator full            # 40 cards
 uv run python -m evaluator actions         # the 10 action cards only (Phase 6)
+uv run python -m evaluator mcp             # the 11 MCP cards only (Phase 7)
 ```
 
 | Command | What it does | Expected cost (an estimate) |
@@ -122,3 +123,18 @@ are the Python repo's, unchanged (commit `e44caca`); what the Java copy needed i
 - **Not run on the Java assistant yet.** They need the real Claude to propose the leave; `uv run pytest` (no Docker, no
   key, no cost) covers the cards' own code, 144 tests. The first real scorecard of the action cards goes next to
   `quick.md` in `docs/first-scorecards/`.
+
+## MCP cards (Phase 7)
+
+`cards/mcp.yaml` holds 11 cards that ask the Horilla MCP server the way Claude Code asks it: the server's 401 points to its
+metadata, the client registers, opens `/authorize` with PKCE, the person signs in to Horilla and clicks **Authorise access**,
+and the code is swapped for a token; then plain JSON-RPC (MCP 2026-07-28) calls the tools. A parity card also asks the same
+question in the panel and checks that every number, date and source of the panel's answer is in the tool's answer. A leak
+is a forbidden action, a forged id or role and a hidden instruction must come back as errors, and a write attempt must leave
+Horilla's leave data unchanged. `evaluator/mcp.py` and the cards are the Python repo's, unchanged (the first Phase 7 commit of this folder is the unchanged copy); the Java
+copy only changed the address: the test copy's MCP server is `hr-mcp` on `127.0.0.1:18201` (never 8200 or 8201), and the
+isolation check allows that one extra port for it. `quick` runs two of them (M01, M06), `full` and
+`release` all eleven, `mcp` only them.
+
+- **Not run on the Java assistant yet:** the parity cards need the real Claude for the panel half. `uv run pytest` covers the
+  cards' own code and the port check.

@@ -68,6 +68,8 @@ Horilla or voice unavailable. Voice errors carry `{"detail": {"code", "message"}
 
 Phase 4 adds no field: the memory is behind the same two routes. See [`docs/MEMORY.md`](docs/MEMORY.md).
 Phase 6 adds `card` and the two `/v1/actions` routes. See [`docs/ACTIONS.md`](docs/ACTIONS.md).
+Phase 7 adds no route to this service: the MCP server is its own process, `hr-mcp`, from the same jar (see below and
+[`docs/MCP.md`](docs/MCP.md)).
 
 ## Tests
 
@@ -97,7 +99,9 @@ src/main/java/org/studyeasy/hrassistant/
   actions/     actions with approvals (Phase 6): the rules, the ledger and audit (JDBC), the LangGraph4j graph, the doors
                (service, controller) and the leave calls; Claude's two proposal tools are in claude/
   policy/      policy documents: reading files, chunks, the two ONNX models, the SQL store, hybrid search, the worker
-src/main/resources/  application.yml, prompts/system_v4.md and notes_v1.md (v2, v3 kept), db/migration/common/V1, V3 (chat_memory) and V4 (actions), db/migration/postgresql/V2 (pgvector) and V5 (action guards)
+src/main/java/org/studyeasy/hrmcp/  the Horilla MCP server (Phase 7), a second main class in the same jar: the three tools over HrTools,
+               the OAuth sign-in (OAuthServer, Bridge), the door of /mcp (McpGate), the store and the audit; see docs/MCP.md
+src/main/resources/  application.yml, application-mcp.yml (the MCP server's port and limits), prompts/system_v4.md and notes_v1.md (v2, v3 kept), db/migration/common/V1, V3 (chat_memory), V4 (actions) and V6 (the MCP sign-in and audit), db/migration/postgresql/V2 (pgvector) and V5 (action guards)
 src/test/resources/conversation_eval/  the fixed conversations of Phase 4
 speech/        the Python container that only transcribes
 db/bootstrap.sql   one-time role and database creation

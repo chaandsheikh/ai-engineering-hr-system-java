@@ -25,6 +25,9 @@ import tools.jackson.databind.JsonNode;
  */
 public class HrTools {
 
+    /** Horilla lists newest first; a longer history is cut here, and the answer says so (chat and MCP alike). */
+    public static final int MAX_REQUESTS = 20;
+
     private final HorillaData data;
     private final CurrentUser user;
     private final List<String> used = new ArrayList<>();
@@ -62,11 +65,12 @@ public class HrTools {
     public Map<String, Object> getMyLeaveRequests() {
         return run("get_my_leave_requests", () -> {
             List<Object> rows = new ArrayList<>();
-            for (LeaveItem r : data.myLeaveRequests(user)) {
+            List<LeaveItem> all = data.myLeaveRequests(user);
+            for (LeaveItem r : all.stream().limit(MAX_REQUESTS).toList()) {
                 rows.add(map("leave_type", r.leaveType(), "start_date", r.startDate(), "end_date", r.endDate(),
                         "days", whole(r.days()), "status", r.status()));
             }
-            return map("requests", rows);
+            return map("requests", rows, "truncated", all.size() > MAX_REQUESTS);
         });
     }
 
