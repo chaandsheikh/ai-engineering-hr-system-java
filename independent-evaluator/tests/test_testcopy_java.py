@@ -130,6 +130,6 @@ def test_the_mcp_server_of_the_test_copy_has_a_port_that_meets_no_other_stack():
 
     assert mcp.MCP_URL == f"http://localhost:{testcopy.MCP_PORT}"
     assistant = (testcopy.ROOT / "compose.assistant.yaml").read_text("utf-8")
-    assert f"127.0.0.1:{testcopy.MCP_PORT}:8200" in assistant and "hrjava-eval-app" in assistant
+    assert f"127.0.0.1:{testcopy.MCP_PORT}:8200" in assistant
     assert f"http://localhost:{testcopy.MCP_PORT}/mcp" in (testcopy.ROOT / "compose.horilla.yaml").read_text("utf-8")
     assert f"HORILLA_PUBLIC_URL: http://localhost:{testcopy.PORT}" in assistant

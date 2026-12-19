@@ -270,6 +270,18 @@ class McpSignInTest extends McpTest {
     }
 
     @Test
+    void a_client_that_keeps_signing_in_is_not_purged_but_an_idle_one_is() {
+        String busy = register();
+        String idle = register(REDIRECT.replace("33418", "33420"));
+        clock.advance(Duration.ofDays(20));
+        signIn("maya-token");  // signs in with the shared client: its 30 days start again
+        clock.advance(Duration.ofDays(20));
+        store.purge();
+        assertThat(store.client(busy)).isPresent();
+        assertThat(store.client(idle)).isEmpty();  // 40 days without a sign-in
+    }
+
+    @Test
     void there_is_no_admin_or_service_account_anywhere() {
         for (String field : McpProperties.class.getRecordComponents().length == 0 ? new String[0]
                 : java.util.Arrays.stream(McpProperties.class.getRecordComponents()).map(c -> c.getName()).toArray(String[]::new)) {

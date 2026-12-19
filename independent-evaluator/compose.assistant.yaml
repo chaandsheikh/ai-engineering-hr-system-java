@@ -4,8 +4,6 @@ services:
   speech:
     restart: "no"
   hr-assistant:
-    # Its own image name: building the test copy must never replace the image of the normal stack.
-    image: hrjava-eval-app:latest
     # No port: the evaluator only comes in through Horilla (the normal file publishes 127.0.0.1:8100).
     ports: !reset []
     restart: "no"
@@ -17,7 +15,6 @@ services:
     # Phase 7: the MCP server, always on in the test copy, on its own port so it cannot collide with the normal stack
     # (8200) or the Python test copy (8201). The evaluator signs in through it like Claude Code would: OAuth, and
     # Horilla's own login on 18001.
-    image: hrjava-eval-app:latest
     profiles: !reset []
     ports: !override ["127.0.0.1:18201:8200"]
     environment:

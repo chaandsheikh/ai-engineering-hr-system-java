@@ -75,6 +75,7 @@ public class McpGate extends OncePerRequestFilter {
         }
         response.setHeader("Cache-Control", "no-store");
         response.setContentType("application/json");
+        response.setCharacterEncoding("UTF-8");
         response.getWriter().write(body);
     }
 

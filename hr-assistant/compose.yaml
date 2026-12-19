@@ -50,8 +50,6 @@ services:
 
   hr-assistant:
     build: .
-    # One image for both: hr-mcp (below) is the same jar with a second main class, so Compose builds it once.
-    image: hr-assistant-java-app:latest
     environment:
       # The password is passed separately, so the URL has nothing secret in it.
       ASSISTANT_DATABASE_URL: jdbc:postgresql://assistant-db:5432/ai_assistant_db
@@ -108,7 +106,7 @@ services:
     # (org.studyeasy.hrmcp.HrMcpApplication) on its own port. It is started only with the profile "mcp"
     # (COMPOSE_PROFILES=mcp in .env), so a stack without it is exactly the Phase 6 stack. It loads no search model,
     # no Claude client and no speech: it needs Horilla and its own tables in assistant-db.
-    image: hr-assistant-java-app:latest
+    # (The same Dockerfile as hr-assistant: the second build only reuses the first one's layers.)
     build: .
     profiles: ["mcp"]
     entrypoint: ["java", "-XX:MaxRAMPercentage=70", "-Dloader.main=org.studyeasy.hrmcp.HrMcpApplication",

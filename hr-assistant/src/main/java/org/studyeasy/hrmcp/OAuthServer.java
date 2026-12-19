@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
@@ -59,7 +60,7 @@ public class OAuthServer {
     private final JsonMapper json;
     private final Clock clock;
     private final AtomicLong registrationWindow = new AtomicLong();
-    private final java.util.concurrent.atomic.AtomicInteger registrations = new java.util.concurrent.atomic.AtomicInteger();
+    private final AtomicInteger registrations = new AtomicInteger();
 
     public OAuthServer(McpProperties props, McpStore store, JsonMapper json, Clock clock) {
         this.props = props;
@@ -291,6 +292,7 @@ public class OAuthServer {
                 s256(verifier).getBytes(StandardCharsets.UTF_8), data.path("code_challenge").asString().getBytes(StandardCharsets.UTF_8))) {
             return oauthError(HttpStatus.BAD_REQUEST, "invalid_grant", "The code verifier is wrong.");
         }
+        store.touchClient(clientId);
         long lifetime = props.sessionMinutes() * 60L;
         String token = random(32);
         store.saveToken(token, new McpSession(clientId, data.path("employee_id").asInt(), data.path("name").asString(),

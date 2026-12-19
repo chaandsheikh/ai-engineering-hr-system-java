@@ -52,6 +52,11 @@ public class McpStore {
         return jdbc.sql("select count(*) from mcp_client").query(Integer.class).single();
     }
 
+    /** A client that signs in is still in use: its row is kept for another 30 days (Claude Code keeps its client id). */
+    public void touchClient(String clientId) {
+        jdbc.sql("update mcp_client set created_at = ? where client_id = ?").params(now(), clientId).update();
+    }
+
     public void saveClient(String clientId, JsonNode info) {
         jdbc.sql("insert into mcp_client (client_id, info, created_at) values (?, ?, ?)")
                 .params(clientId, json.writeValueAsString(info), now()).update();
@@ -150,7 +155,7 @@ public class McpStore {
         return rows.reversed();
     }
 
-    /** Expired requests, codes and sign-ins, and clients that registered over 30 days ago, go. */
+    /** Expired requests, codes and sign-ins, and clients that did not register or sign in for 30 days, go. */
     @org.springframework.scheduling.annotation.Scheduled(fixedDelay = 600_000)
     public void purge() {
         long now = now();

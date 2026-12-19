@@ -12,7 +12,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
-import org.studyeasy.hrassistant.support.PgApiTest;
+import java.nio.file.Path;
+import java.time.Duration;
+import org.testcontainers.postgresql.PostgreSQLContainer;
+import org.testcontainers.utility.DockerImageName;
+import org.testcontainers.utility.MountableFile;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -27,10 +31,27 @@ class McpDatabaseTest extends McpTest {
     @Autowired
     McpStore store;
 
+    /**
+     * Its own PostgreSQL, provisioned like production (db/bootstrap.sql as the admin). The role ai_assistant may hold 10
+     * connections in all; the other database tests keep two Spring contexts of 5 each, so a third context on their
+     * database would be refused.
+     */
+    static final PostgreSQLContainer DB = new PostgreSQLContainer(
+            DockerImageName.parse("pgvector/pgvector:0.8.7-pg16-trixie").asCompatibleSubstituteFor("postgres"))
+            .withUsername("assistant_admin").withPassword("test-only").withDatabaseName("postgres")
+            .withEnv("AI_ASSISTANT_DB_PASSWORD", "test-only")
+            .withCopyFileToContainer(MountableFile.forHostPath(Path.of("db", "bootstrap.sql")),
+                    "/docker-entrypoint-initdb.d/10-bootstrap.sql")
+            .withStartupTimeout(Duration.ofMinutes(3));
+
+    static {
+        DB.start();
+    }
+
     @DynamicPropertySource
     static void database(DynamicPropertyRegistry registry) {
-        registry.add("spring.datasource.url", () -> "jdbc:postgresql://" + PgApiTest.DB.getHost() + ":"
-                + PgApiTest.DB.getMappedPort(5432) + "/ai_assistant_db");
+        registry.add("spring.datasource.url", () -> "jdbc:postgresql://" + DB.getHost() + ":"
+                + DB.getMappedPort(5432) + "/ai_assistant_db");
         registry.add("spring.datasource.username", () -> "ai_assistant");
         registry.add("spring.datasource.password", () -> "test-only");
     }

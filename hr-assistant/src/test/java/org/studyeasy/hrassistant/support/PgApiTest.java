@@ -22,7 +22,7 @@ import org.testcontainers.utility.MountableFile;
 public abstract class PgApiTest extends ApiTest {
 
     static final String IMAGE = "pgvector/pgvector:0.8.7-pg16-trixie";
-    public static final PostgreSQLContainer DB = new PostgreSQLContainer(
+    static final PostgreSQLContainer DB = new PostgreSQLContainer(
             DockerImageName.parse(IMAGE).asCompatibleSubstituteFor("postgres"))
             .withUsername("assistant_admin").withPassword("test-only").withDatabaseName("postgres")
             .withEnv("AI_ASSISTANT_DB_PASSWORD", "test-only")
