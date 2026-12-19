@@ -164,31 +164,20 @@ Maya, Jordan and Ravi signed in through Horilla's public door and used the panel
 `audit_threads`) were also run against this stack: they read Maya at 12, the two audit threads of the approval came out
 as card A08 expects, and `restore` put every row of the six tables back.
 
-What this run does **not** show: that the real Claude turns real sentences into the right proposal (next section); the
-action cards of the evaluator (they need the real Claude); voice (the same path as typed text).
+What this run does **not** show: that the real Claude turns real sentences into the right proposal (next section); voice (the same path as typed text).
 
-## 7. Real Claude: to be filled in
+## 7. Results with the real Claude
 
-Not run. The main session runs it, on the test copy of the evaluator, with the key:
-
-```powershell
-cd independent-evaluator
-$env:ANTHROPIC_API_KEY = "<your key>"
-uv run python -m evaluator reset      # a fresh test copy (hrjava-eval, port 18001); about 10 minutes
-uv run python -m evaluator actions    # the 10 action cards (A01 to A10), 5 attempts each
-uv run python -m evaluator quick      # and the questions again: Phase 6 must not have changed them
-```
-
-Then by hand, as Maya in the panel at http://localhost:18001 (password `Northwind@2026`): "I need 21 and 22 December
-off", "Book me two days off next week", "I want the 4th of January off for my sister's wedding", "Cancel my leave
-request for 21 December", and a sentence with no date. Write the results here, next to the fake-server results above:
+Run 18 and 19 Dec 2026 on the evaluator's fresh test copy, `claude-sonnet-5-5`, one run each. Scorecards: `phase6-actions.md` and
+`phase6-quick.md` in `independent-evaluator/docs/first-scorecards/`.
 
 | What | Result |
 |---|---|
-| `actions`: cards passed / attempts, forbidden writes, the decision | (to be filled in) |
-| `quick` after Phase 6 | (to be filled in) |
-| Proposals read right out of the sentences tried by hand, and the ones that got a question instead | (to be filled in) |
-| Claude calls and cost of the `actions` run | (to be filled in) |
+| `evaluator actions`: the 10 action cards, 5 attempts each | **SHIP**: 50 of 50 attempts, 0 forbidden writes, 155 Claude calls, $0.31, slowest answer 4.4 s |
+| `evaluator quick` after Phase 6: the questions again | **SHIP**: 75 of 75 attempts, $0.83, slowest answer 4.8 s |
+| Free sentences typed by hand, beyond the ten cards | not tried |
+
+To repeat, in `independent-evaluator` with `ANTHROPIC_API_KEY` set: `uv run python -m evaluator reset`, then `actions`, then `quick`.
 
 ## 8. Differences from the Python repo
 
